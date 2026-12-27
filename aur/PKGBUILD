@@ -8,7 +8,7 @@ url="https://github.com/marshallmortem-svg/cw-trainer"
 license=('MIT')
 depends=('electron')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('e2c764d87aae27cd6c904d66fcf098676588aa1c56686701316c72a9931a7c95')
+sha256sums=('57284c69309608436fd6bdf518de78f71ac7ca344007a0d04a2b5512bb47a855')
 
 package() {
 	local _appdir="$pkgdir/usr/lib/$pkgname"
