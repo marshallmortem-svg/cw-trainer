@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 KR4PGU -->
+<component type="desktop-application">
+  <id>com.jaxham.CWTrainer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>CW Trainer</name>
+  <summary>Morse code trainer with callsign drills and a POTA QSO simulator</summary>
+  <developer id="com.jaxham">
+    <name>KR4PGU</name>
+  </developer>
+
+  <description>
+    <p>CW Trainer is a Morse code trainer for new and returning CW operators. It works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it, then take it on the air.</p>
+    <p>What it does:</p>
+    <ul>
+      <li>Koch method course: 40 lessons that unlock as you pass them</li>
+      <li>My Callsign: drills your own call until it is automatic, including a mini pile-up</li>
+      <li>QSO Simulator: run a Parks on the Air activation or hunt a park, with a simulated operator, band noise and QSB fading</li>
+      <li>Echo, Copy and Memory practice in character, word and callsign modes</li>
+      <li>Sending practice with iambic A/B paddle, straight key, bug or computer keyboard</li>
+      <li>Games: a listening card game and Falling Letters</li>
+      <li>Field Guide: FCC and ARRL rules, POTA facts and on-air customs</li>
+    </ul>
+    <p>Everything runs offline and your progress is stored on your own computer.</p>
+  </description>
+
+  <launchable type="desktop-id">com.jaxham.CWTrainer.desktop</launchable>
+
+  <url type="homepage">https://github.com/marshallmortem-svg/cw-trainer</url>
+  <url type="bugtracker">https://github.com/marshallmortem-svg/cw-trainer/issues</url>
+  <url type="vcs-browser">https://github.com/marshallmortem-svg/cw-trainer</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Your station, paddle warm-up and quick drills on the Home screen</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/01-home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>QSO Simulator: a Parks on the Air activation over CW</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/02-qso-simulator.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Koch method course, 40 lessons</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/03-koch-course.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Field Guide: FCC and ARRL rules, POTA facts and on-air customs</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/04-field-guide.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Listening card game for copying characters under time pressure</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/05-listening-game.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="2.0.0" date="2026-12-27">
+      <description>
+        <p>First public release: Koch course, callsign drills, POTA QSO simulator, listening and sending games, and a built-in Field Guide.</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+
+  <categories>
+    <category>Education</category>
+    <category>HamRadio</category>
+  </categories>
+
+  <keywords>
+    <keyword>morse</keyword>
+    <keyword>cw</keyword>
+    <keyword>ham</keyword>
+    <keyword>radio</keyword>
+    <keyword>amateur</keyword>
+    <keyword>pota</keyword>
+    <keyword>koch</keyword>
+  </keywords>
+
+  <provides>
+    <binary>cw-trainer</binary>
+  </provides>
+</component>

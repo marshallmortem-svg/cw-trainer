@@ -1,0 +1,78 @@
+{
+  "name": "cw-trainer",
+  "productName": "CW Trainer",
+  "version": "2.0.0",
+  "description": "Morse code trainer: callsign drills, Koch course, and a Parks on the Air QSO simulator",
+  "desktopName": "cw-trainer.desktop",
+  "main": "main.js",
+  "author": {
+    "name": "KR4PGU",
+    "email": "darquevantas@gmail.com"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/marshallmortem-svg/cw-trainer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marshallmortem-svg/cw-trainer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/marshallmortem-svg/cw-trainer/issues"
+  },
+  "keywords": [
+    "morse",
+    "cw",
+    "amateur-radio",
+    "ham-radio",
+    "pota",
+    "koch",
+    "trainer",
+    "electron"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.jaxham.CWTrainer",
+    "productName": "CW Trainer",
+    "files": [
+      "main.js",
+      "index.html",
+      "icons/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "executableName": "cw-trainer",
+      "category": "Education",
+      "synopsis": "Morse code trainer with callsign drills and a POTA QSO simulator",
+      "description": "A Morse code trainer that works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it, then take it on the air in the POTA simulator. Koch course, callsign drills, QSO simulator, sending and listening games, and a built-in Field Guide.",
+      "icon": "icons/cw-trainer-512.png",
+      "maintainer": "KR4PGU <darquevantas@gmail.com>",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "CW Trainer",
+          "Comment": "Morse code trainer with callsign drills and a POTA QSO simulator",
+          "Categories": "Education;HamRadio;",
+          "Keywords": "morse;cw;ham;radio;pota;paddle;",
+          "StartupWMClass": "cw-trainer",
+          "Terminal": "false",
+          "Type": "Application"
+        }
+      }
+    },
+    "deb": {
+      "packageName": "cw-trainer"
+    }
+  }
+}

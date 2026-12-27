@@ -1,0 +1,75 @@
+name: cw-trainer
+title: CW Trainer
+version: '2.0.0'
+summary: Morse code trainer with callsign drills and a POTA QSO simulator
+description: |
+  CW Trainer is a Morse code trainer for new and returning CW operators.
+  It works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it,
+  then take it on the air.
+
+  What it does:
+
+  * Koch method course: 40 lessons that unlock as you pass them
+  * My Callsign: drills your own call until it is automatic, including a
+    mini pile-up
+  * QSO Simulator: run a Parks on the Air activation or hunt a park, with
+    a simulated operator, band noise and QSB fading
+  * Echo, Copy and Memory practice in character, word and callsign modes
+  * Sending practice with iambic A/B paddle, straight key, bug or computer
+    keyboard
+  * Games: a listening card game and Falling Letters
+  * Field Guide: FCC and ARRL rules, POTA facts and on-air customs
+
+  Everything runs offline and your progress is stored on your own computer.
+
+license: MIT
+website: https://github.com/marshallmortem-svg/cw-trainer
+source-code: https://github.com/marshallmortem-svg/cw-trainer
+issues: https://github.com/marshallmortem-svg/cw-trainer/issues
+contact: https://github.com/marshallmortem-svg/cw-trainer/issues
+
+base: core24
+grade: stable
+confinement: strict
+compression: lzo
+
+platforms:
+  amd64:
+
+apps:
+  cw-trainer:
+    extensions:
+      - gnome
+    command: bin/cw-trainer
+    desktop: usr/share/applications/cw-trainer.desktop
+    environment:
+      TMPDIR: $XDG_RUNTIME_DIR
+    plugs:
+      - home
+      - network
+      - audio-playback
+      - unity7
+
+parts:
+  electron:
+    plugin: dump
+    source: https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-linux-x64.zip
+    source-type: zip
+    organize:
+      '*': opt/cw-trainer/
+    stage:
+      - -opt/cw-trainer/chrome-sandbox
+      - -opt/cw-trainer/chrome_crashpad_handler
+
+  app:
+    plugin: nil
+    source: .
+    override-build: |
+      set -eu
+      install -d "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons"
+      install -m644 index.html main.js package.json "$CRAFT_PART_INSTALL/opt/cw-trainer/app/"
+      cp -r icons/. "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons/"
+      install -Dm644 snap/local/cw-trainer.desktop "$CRAFT_PART_INSTALL/usr/share/applications/cw-trainer.desktop"
+      install -Dm755 snap/local/cw-trainer "$CRAFT_PART_INSTALL/bin/cw-trainer"
+    stage-packages:
+      - xdg-utils

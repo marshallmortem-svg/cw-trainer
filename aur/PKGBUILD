@@ -1,0 +1,41 @@
+# Maintainer: KR4PGU <darquevantas@gmail.com>
+pkgname=cw-trainer
+pkgver=2.0.0
+pkgrel=1
+pkgdesc="Morse code trainer with callsign drills, Koch course and a POTA QSO simulator"
+arch=('x86_64' 'aarch64')
+url="https://github.com/marshallmortem-svg/cw-trainer"
+license=('MIT')
+depends=('electron')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v$pkgver.tar.gz")
+# Run `updpkgsums` here once the tag v$pkgver exists on GitHub, then rebuild .SRCINFO.
+sha256sums=('SKIP')
+
+package() {
+	local _appdir="$pkgdir/usr/lib/$pkgname"
+	local _src="$srcdir/$pkgname-$pkgver"
+	local s
+
+	install -d "$_appdir/icons"
+	install -Dm644 "$_src/index.html" "$_appdir/index.html"
+	install -Dm644 "$_src/main.js" "$_appdir/main.js"
+	install -Dm644 "$_src/package.json" "$_appdir/package.json"
+	cp -r "$_src/icons/." "$_appdir/icons/"
+
+	install -Dm644 "$_src/linux/com.jaxham.CWTrainer.desktop" \
+		"$pkgdir/usr/share/applications/com.jaxham.CWTrainer.desktop"
+	install -Dm644 "$_src/linux/com.jaxham.CWTrainer.metainfo.xml" \
+		"$pkgdir/usr/share/metainfo/com.jaxham.CWTrainer.metainfo.xml"
+	install -Dm644 "$_src/linux/com.jaxham.CWTrainer.svg" \
+		"$pkgdir/usr/share/icons/hicolor/scalable/apps/com.jaxham.CWTrainer.svg"
+
+	for s in 16 24 32 48 64 128 256 512; do
+		install -Dm644 "$_src/icons/cw-trainer-$s.png" \
+			"$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/com.jaxham.CWTrainer.png"
+	done
+
+	install -d "$pkgdir/usr/bin"
+	printf '%s\n' '#!/bin/sh' 'exec /usr/bin/electron /usr/lib/cw-trainer "$@"' \
+		> "$pkgdir/usr/bin/$pkgname"
+	chmod 755 "$pkgdir/usr/bin/$pkgname"
+}

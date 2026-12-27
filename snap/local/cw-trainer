@@ -1,0 +1,8 @@
+#!/bin/sh
+# Snap launcher: Chromium's own sandbox is not usable inside snap confinement,
+# so it is disabled the same way other Electron snaps do it.
+exec "$SNAP/opt/cw-trainer/electron" \
+  --no-sandbox \
+  --disable-seccomp-filter-sandbox \
+  --ozone-platform-hint=auto \
+  "$SNAP/opt/cw-trainer/app" "$@"
