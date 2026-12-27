@@ -8,8 +8,7 @@ url="https://github.com/marshallmortem-svg/cw-trainer"
 license=('MIT')
 depends=('electron')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v$pkgver.tar.gz")
-# Run `updpkgsums` here once the tag v$pkgver exists on GitHub, then rebuild .SRCINFO.
-sha256sums=('SKIP')
+sha256sums=('e2c764d87aae27cd6c904d66fcf098676588aa1c56686701316c72a9931a7c95')
 
 package() {
 	local _appdir="$pkgdir/usr/lib/$pkgname"
