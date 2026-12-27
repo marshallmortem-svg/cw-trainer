@@ -67,9 +67,11 @@ parts:
     override-build: |
       set -eu
       install -d "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons"
-      install -m644 index.html main.js package.json "$CRAFT_PART_INSTALL/opt/cw-trainer/app/"
-      cp -r icons/. "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons/"
-      install -Dm644 snap/local/cw-trainer.desktop "$CRAFT_PART_INSTALL/usr/share/applications/cw-trainer.desktop"
-      install -Dm755 snap/local/cw-trainer "$CRAFT_PART_INSTALL/bin/cw-trainer"
+      install -m644 "$CRAFT_PART_SRC/index.html" "$CRAFT_PART_SRC/main.js" "$CRAFT_PART_SRC/package.json" \
+        "$CRAFT_PART_INSTALL/opt/cw-trainer/app/"
+      cp -r "$CRAFT_PART_SRC/icons/." "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons/"
+      install -Dm644 "$CRAFT_PART_SRC/snap/local/cw-trainer.desktop" \
+        "$CRAFT_PART_INSTALL/usr/share/applications/cw-trainer.desktop"
+      install -Dm755 "$CRAFT_PART_SRC/snap/local/cw-trainer" "$CRAFT_PART_INSTALL/bin/cw-trainer"
     stage-packages:
       - xdg-utils
