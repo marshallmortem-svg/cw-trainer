@@ -55,7 +55,7 @@ Tested: `makepkg --nodeps -f` builds (309 KB), the launcher runs the app from th
 
 ## 3. Snap Store (Ubuntu App Center)
 
-`snap/snapcraft.yaml` packages the Electron 45 runtime plus this app, using the `gnome` extension. The name `cw-trainer` is free on the store (checked).
+`snapcraft.yaml` (repo root) packages the Electron 45 runtime plus this app, using the `gnome` extension. The name `cw-trainer` is free on the store (checked).
 
 1. Create an Ubuntu One account at snapcraft.io and register the name: `snapcraft register cw-trainer` (or claim it in the dashboard).
 2. The first `.snap` comes from the GitHub Actions run for the tag. Download it from the workflow artifacts and upload it in the dashboard (Dashboard -> cw-trainer -> Releases), **or** automate it:
@@ -96,7 +96,7 @@ The AppStream metadata (`linux/com.jaxham.CWTrainer.metainfo.xml`), desktop file
 linux/com.jaxham.CWTrainer.desktop      desktop entry (also installed by AUR and deb)
 linux/com.jaxham.CWTrainer.metainfo.xml AppStream metadata (screenshots, description, license)
 linux/com.jaxham.CWTrainer.svg          app icon, named by app id
-snap/snapcraft.yaml                     Snap build (Electron 45.8.2 + gnome extension)
+snapcraft.yaml                          Snap build (Electron 45.8.2 + gnome extension)
 snap/local/cw-trainer                   snap launcher (--no-sandbox, as Electron snaps do)
 snap/gui/cw-trainer.png                 snap icon
 aur/PKGBUILD                            Arch package (depends on electron)
