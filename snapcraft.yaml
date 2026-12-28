@@ -1,7 +1,7 @@
 name: cw-trainer
 title: CW Trainer
 version: '3.1.0'
-summary: Morse code trainer with guided practice, callsign drills and a POTA QSO simulator
+summary: Morse code trainer with guided practice and a POTA QSO simulator
 description: |
   CW Trainer is a Morse code trainer for new and returning CW operators.
   It works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it,
