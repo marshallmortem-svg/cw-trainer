@@ -1,7 +1,7 @@
 name: cw-trainer
 title: CW Trainer
-version: '2.0.0'
-summary: Morse code trainer with callsign drills and a POTA QSO simulator
+version: '3.1.0'
+summary: Morse code trainer with guided practice, callsign drills and a POTA QSO simulator
 description: |
   CW Trainer is a Morse code trainer for new and returning CW operators.
   It works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it,
@@ -9,6 +9,10 @@ description: |
 
   What it does:
 
+  * Guided practice: one button builds today's session, about 11 minutes
+  * Instant Recognition: answer as fast as you can; missed letters come
+    back on a review schedule and look-alike letters get drilled together
+  * Head Copy and Word Span: words and word chains copied in your head
   * Koch method course: 40 lessons that unlock as you pass them
   * My Callsign: drills your own call until it is automatic, including a
     mini pile-up
@@ -16,9 +20,10 @@ description: |
     a simulated operator, band noise and QSB fading
   * Echo, Copy and Memory practice in character, word and callsign modes
   * Sending practice with iambic A/B paddle, straight key, bug or computer
-    keyboard
+    keyboard, plus a Timing Coach
   * Games: a listening card game and Falling Letters
-  * Field Guide: FCC and ARRL rules, POTA facts and on-air customs
+  * Code Chart and Field Guide: FCC and ARRL rules, POTA facts, on-air customs
+  * Light, dark or automatic theme, with high contrast and reduce motion
 
   Everything runs offline and your progress is stored on your own computer.
 
@@ -67,7 +72,8 @@ parts:
     override-build: |
       set -eu
       install -d "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons"
-      install -m644 "$CRAFT_PART_SRC/index.html" "$CRAFT_PART_SRC/main.js" "$CRAFT_PART_SRC/package.json" \
+      install -m644 "$CRAFT_PART_SRC/index.html" "$CRAFT_PART_SRC/main.js" "$CRAFT_PART_SRC/core.js" \
+        "$CRAFT_PART_SRC/preload.js" "$CRAFT_PART_SRC/package.json" \
         "$CRAFT_PART_INSTALL/opt/cw-trainer/app/"
       cp -r "$CRAFT_PART_SRC/icons/." "$CRAFT_PART_INSTALL/opt/cw-trainer/app/icons/"
       install -Dm644 "$CRAFT_PART_SRC/snap/local/cw-trainer.desktop" \

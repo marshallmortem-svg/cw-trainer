@@ -5,7 +5,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>CW Trainer</name>
-  <summary>Morse code trainer with callsign drills and a POTA QSO simulator</summary>
+  <summary>Morse code trainer with guided practice, callsign drills and a POTA QSO simulator</summary>
   <developer id="com.jaxham">
     <name>KR4PGU</name>
   </developer>
@@ -14,13 +14,17 @@
     <p>CW Trainer is a Morse code trainer for new and returning CW operators. It works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it, then take it on the air.</p>
     <p>What it does:</p>
     <ul>
+      <li>Guided practice: one button builds today's session, about 11 minutes</li>
+      <li>Instant Recognition: answer as fast as you can; missed letters come back on a review schedule and look-alike letters get drilled together</li>
+      <li>Head Copy and Word Span: words and word chains copied in your head</li>
       <li>Koch method course: 40 lessons that unlock as you pass them</li>
       <li>My Callsign: drills your own call until it is automatic, including a mini pile-up</li>
       <li>QSO Simulator: run a Parks on the Air activation or hunt a park, with a simulated operator, band noise and QSB fading</li>
       <li>Echo, Copy and Memory practice in character, word and callsign modes</li>
-      <li>Sending practice with iambic A/B paddle, straight key, bug or computer keyboard</li>
+      <li>Sending practice with iambic A/B paddle, straight key, bug or computer keyboard, plus a Timing Coach</li>
       <li>Games: a listening card game and Falling Letters</li>
-      <li>Field Guide: FCC and ARRL rules, POTA facts and on-air customs</li>
+      <li>Code Chart and Field Guide: FCC and ARRL rules, POTA facts and on-air customs</li>
+      <li>Light, dark or automatic theme, with high contrast and reduce motion</li>
     </ul>
     <p>Everything runs offline and your progress is stored on your own computer.</p>
   </description>
@@ -33,7 +37,7 @@
 
   <screenshots>
     <screenshot type="default">
-      <caption>Your station, paddle warm-up and quick drills on the Home screen</caption>
+      <caption>Today: a guided session of about 11 minutes, with your streak and review queue</caption>
       <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/01-home.png</image>
     </screenshot>
     <screenshot>
@@ -41,20 +45,37 @@
       <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/02-qso-simulator.png</image>
     </screenshot>
     <screenshot>
+      <caption>Instant Recognition: hear a letter and answer as fast as you can</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/05-instant-recognition.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Head Copy: words and word chains copied in your head</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/06-head-copy.png</image>
+    </screenshot>
+    <screenshot>
       <caption>Koch method course, 40 lessons</caption>
       <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/03-koch-course.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Code Chart: every character, click one to hear it</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/07-code-chart.png</image>
     </screenshot>
     <screenshot>
       <caption>Field Guide: FCC and ARRL rules, POTA facts and on-air customs</caption>
       <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/04-field-guide.png</image>
     </screenshot>
     <screenshot>
-      <caption>Listening card game for copying characters under time pressure</caption>
-      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/05-listening-game.png</image>
+      <caption>Settings: speed, spacing, tone, theme and accessibility</caption>
+      <image>https://raw.githubusercontent.com/marshallmortem-svg/cw-trainer/main/screenshots/08-settings.png</image>
     </screenshot>
   </screenshots>
 
   <releases>
+    <release version="3.1.0" date="2026-12-28">
+      <description>
+        <p>Guided daily practice: one button builds a session of about 11 minutes. New Instant Recognition mode with spaced review and confusable-pair drills, Head Copy and Word Span, a Timing Coach and blind Echo. Fairer scoring (replays and reveals no longer count; a Koch lesson needs two runs at 90% or better at least 10 minutes apart). True Wordsworth spacing, a separate pitch for the other station, light and dark themes, high contrast and reduce motion, a first-run setup, backup and restore of your progress, and signed offline updates via .cwtupdate files.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-27">
       <description>
         <p>First public release: Koch course, callsign drills, POTA QSO simulator, listening and sending games, and a built-in Field Guide.</p>
@@ -77,6 +98,7 @@
     <keyword>amateur</keyword>
     <keyword>pota</keyword>
     <keyword>koch</keyword>
+    <keyword>head copy</keyword>
   </keywords>
 
   <provides>

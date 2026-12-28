@@ -1,8 +1,8 @@
 # Maintainer: KR4PGU <darquevantas@gmail.com>
 pkgname=cw-trainer
-pkgver=2.0.0
+pkgver=3.1.0
 pkgrel=1
-pkgdesc="Morse code trainer with callsign drills, Koch course and a POTA QSO simulator"
+pkgdesc="Morse code trainer with guided practice, callsign drills and a POTA QSO simulator"
 arch=('x86_64' 'aarch64')
 url="https://github.com/marshallmortem-svg/cw-trainer"
 license=('MIT')
@@ -18,6 +18,8 @@ package() {
 	install -d "$_appdir/icons"
 	install -Dm644 "$_src/index.html" "$_appdir/index.html"
 	install -Dm644 "$_src/main.js" "$_appdir/main.js"
+	install -Dm644 "$_src/core.js" "$_appdir/core.js"
+	install -Dm644 "$_src/preload.js" "$_appdir/preload.js"
 	install -Dm644 "$_src/package.json" "$_appdir/package.json"
 	cp -r "$_src/icons/." "$_appdir/icons/"
 

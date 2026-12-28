@@ -1,8 +1,8 @@
 {
   "name": "cw-trainer",
   "productName": "CW Trainer",
-  "version": "2.0.0",
-  "description": "Morse code trainer: callsign drills, Koch course, and a Parks on the Air QSO simulator",
+  "version": "3.1.0",
+  "description": "Morse code trainer: guided practice, Koch course, callsign drills, head copy and a Parks on the Air QSO simulator",
   "desktopName": "cw-trainer.desktop",
   "main": "main.js",
   "author": {
@@ -41,6 +41,8 @@
     "productName": "CW Trainer",
     "files": [
       "main.js",
+      "core.js",
+      "preload.js",
       "index.html",
       "icons/**/*"
     ],
@@ -53,18 +55,18 @@
         "deb"
       ],
       "executableName": "cw-trainer",
-      "category": "Education",
-      "synopsis": "Morse code trainer with callsign drills and a POTA QSO simulator",
-      "description": "A Morse code trainer that works like the HAMCUBE CW Pokemon trainer: hear it, key it, copy it, then take it on the air in the POTA simulator. Koch course, callsign drills, QSO simulator, sending and listening games, and a built-in Field Guide.",
+      "category": "Education;HamRadio",
+      "synopsis": "Morse code trainer with guided practice, callsign drills and a POTA QSO simulator",
       "icon": "icons/cw-trainer-512.png",
       "maintainer": "KR4PGU <darquevantas@gmail.com>",
       "syncDesktopName": true,
       "desktop": {
         "entry": {
           "Name": "CW Trainer",
-          "Comment": "Morse code trainer with callsign drills and a POTA QSO simulator",
+          "Comment": "Morse code trainer with guided practice, callsign drills and a POTA QSO simulator",
           "Categories": "Education;HamRadio;",
-          "Keywords": "morse;cw;ham;radio;pota;paddle;",
+          "Keywords": "morse;cw;ham;radio;pota;paddle;koch;head copy;",
+          "MimeType": "application/x-cwtupdate;",
           "StartupWMClass": "cw-trainer",
           "Terminal": "false",
           "Type": "Application"

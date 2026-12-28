@@ -2,10 +2,11 @@
 Type=Application
 Name=CW Trainer
 GenericName=Morse Code Trainer
-Comment=Morse code trainer with callsign drills and a POTA QSO simulator
-Exec=cw-trainer
+Comment=Morse code trainer with guided practice, callsign drills and a POTA QSO simulator
+Exec=cw-trainer %U
 Icon=com.jaxham.CWTrainer
 Terminal=false
 Categories=Education;HamRadio;
-Keywords=morse;cw;ham;radio;pota;paddle;
+Keywords=morse;cw;ham;radio;pota;paddle;koch;head copy;
+MimeType=application/x-cwtupdate;
 StartupWMClass=cw-trainer
