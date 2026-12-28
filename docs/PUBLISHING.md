@@ -18,7 +18,7 @@ App id used everywhere: `com.jaxham.CWTrainer`.
 Everything else builds from the public repo.
 
 1. Create a public repo `cw-trainer` under `marshallmortem-svg` (no README, no license template — this tree already has both).
-2. Push `main` and the `v2.0.0` tag.
+2. Push `main` and the `vX.Y.Z` tag.
 3. The `Release` workflow then builds the AppImage, the `.deb` and the `.snap`, and attaches the first two to the GitHub release.
 
 Notes:
@@ -45,7 +45,7 @@ The PKGBUILD is in `aur/PKGBUILD`. It depends on Arch's `electron` and installs 
    git clone ssh://aur@aur.archlinux.org/cw-trainer.git aur-pkg
    cp PKGBUILD .SRCINFO aur-pkg/
    cd aur-pkg && git add PKGBUILD .SRCINFO
-   git commit -m "cw-trainer 2.0.0-1"
+   git commit -m "cw-trainer <ver>-1"
    git push
    ```
 
@@ -82,7 +82,7 @@ So for Flathub:
 What the manifest has to do, so you can write it:
 
 - runtime `org.freedesktop.Platform` (current stable branch), `base: org.electronjs.Electron2.BaseApp`, `command:` a wrapper that starts the app under `zypak-wrapper`.
-- ship the app files (`main.js`, `index.html`, `package.json`, `icons/`) into `/app/main`, and the Electron binary from the `electron@45.8.2` npm package (npm dependencies must be vendored through `flatpak-node-generator`, since the build has no network).
+- ship the app files (`main.js` loader, `core.js`, `preload.js`, `index.html`, `package.json`, `icons/`) into `/app/main`, and the Electron binary from the `electron@45.8.2` npm package (npm dependencies must be vendored through `flatpak-node-generator`, since the build has no network).
 - install `linux/com.jaxham.CWTrainer.desktop` to `/app/share/applications/`, the metainfo to `/app/share/metainfo/`, and the icon to `/app/share/icons/hicolor/.../apps/com.jaxham.CWTrainer.svg` (and the PNG sizes).
 - install the `LICENSE` file to `/app/share/licenses/com.jaxham.CWTrainer/`.
 - `finish-args`: the app only needs a display and sound — `--socket=wayland`, `--socket=fallback-x11`, `--share=network` is **not** required (nothing is fetched), `--socket=pulseaudio` and `--device=dri` are the usual Electron set. Nothing else: no home, no filesystem.
