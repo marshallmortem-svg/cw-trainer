@@ -245,36 +245,47 @@ const DEF={wpm:20,eff:10,spacing:"farnsworth",preset:"lcwo",tone:600,rxOffset:70
  myCall:"",myState:"FL",myPark:"",myName:"",qsoWpm:18,qsoSpacing:"standard",noise:0.15,qsb:true,
  theme:"system",contrast:false,motion:"system",transparency:"system",uiSounds:true,speak:true,fadeFb:true,onboarded:false,tourDone:false,icrSet:"koch",icrInput:"keys",
  bind:{dit:["k:ControlLeft","m:0","k:BracketLeft"],dah:["k:ControlRight","m:2","k:BracketRight"],straight:["k:Space"]}};
-let S=Object.assign({},DEF,JSON.parse(localStorage.getItem("cwt.settings")||"{}"));
-S.bind=Object.assign({},DEF.bind,S.bind||{});delete S.charGap;delete S.wordGap;
+function readJSON(k,fb){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&typeof v==="object"&&!Array.isArray(v)?v:fb;}catch(e){return fb;}}
+let S=Object.assign(JSON.parse(JSON.stringify(DEF)),readJSON("cwt.settings",{}));
+S.bind=Object.assign(JSON.parse(JSON.stringify(DEF.bind)),S.bind&&typeof S.bind==="object"?S.bind:{});for(const k in S.bind)if(!Array.isArray(S.bind[k]))S.bind[k]=[...DEF.bind[k]];delete S.charGap;delete S.wordGap;
 if(S.eff>S.wpm)S.eff=S.wpm;
 if(localStorage.getItem("cwt.settings")&&S.onboarded===false&&(S.myCall||S.koch>1))S.onboarded=true;
 // learner store (replaces lifetime counters; old totals kept as history only)
-const LDEF={v:1,rx:{},tx:{},conf:{},trials:[],days:{},kochPasses:{},callId:{hit:0,miss:0,fa:0,cr:0},bench:[],head:{n:0,ok:0},spanBest:0,hi:{},sessions:{}};
-let L=Object.assign({},LDEF,JSON.parse(localStorage.getItem("cwt.learn")||"{}"));
-const LEGACY=JSON.parse(localStorage.getItem("cwt.stats")||'{"chars":{},"hi":{}}');
-if(!L.hi||!Object.keys(L.hi).length)L.hi=Object.assign({},LEGACY.hi||{});
+const LDEF={v:1,rx:{},tx:{},conf:{},trials:[],days:{},kochPasses:{},kochDone:{},callId:{hit:0,miss:0,fa:0,cr:0},bench:[],head:{n:0,ok:0},spanBest:0,hi:{},sessions:{}};
+const freshL=()=>JSON.parse(JSON.stringify(LDEF));
+function normL(x){const o=Object.assign(freshL(),x&&typeof x==="object"?x:{});for(const k of["rx","tx","conf","days","kochPasses","hi","sessions","kochDone"])if(!o[k]||typeof o[k]!=="object"||Array.isArray(o[k]))o[k]={};for(const k of["trials","bench"])if(!Array.isArray(o[k]))o[k]=[];if(!o.callId||typeof o.callId!=="object")o.callId={hit:0,miss:0,fa:0,cr:0};if(!o.head||typeof o.head!=="object")o.head={n:0,ok:0};return o;}
+let L=normL(readJSON("cwt.learn",{}));
+const LEGACY=readJSON("cwt.stats",{chars:{},hi:{}});
+if(!L.legacyMigrated){if(!Object.keys(L.hi).length)L.hi=Object.assign({},LEGACY.hi||{});L.legacyMigrated=true;}
+// older builds advanced kochVerified with Math.max (credited skipped lessons); per-lesson record is authoritative now
+if(!L.kochDoneMigrated){L.kochDoneMigrated=true;}
 let saveT=null;
-function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{localStorage.setItem("cwt.learn",JSON.stringify(L));},400);}
-function save(){localStorage.setItem("cwt.settings",JSON.stringify(S));hdr();}
-addEventListener("beforeunload",()=>{localStorage.setItem("cwt.learn",JSON.stringify(L));});
+function flushL(){clearTimeout(saveT);saveT=null;try{localStorage.setItem("cwt.learn",JSON.stringify(L));}catch(e){if(!flushL.warned){flushL.warned=1;setTimeout(()=>toast("Couldn't save progress: storage is full. Export a backup in Progress."),0);}}}
+function persist(){clearTimeout(saveT);saveT=setTimeout(flushL,400);}
+function save(){try{localStorage.setItem("cwt.settings",JSON.stringify(S));}catch(e){}hdr();}
+addEventListener("beforeunload",flushL);addEventListener("pagehide",flushL);
 const dayKey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const INTERVALS=[0,10*60e3,864e5,3*864e5,7*864e5,16*864e5];
 // One record per real attempt. dir: "rx" (recognising) or "tx" (sending). Games and assisted attempts never drive scheduling.
 function trial(o){const t=Date.now();o.t=t;L.trials.push(o);if(L.trials.length>4000)L.trials.splice(0,1000);
- L.days[dayKey(t)]=(L.days[dayKey(t)]||0)+1;
- if(o.got&&o.ch&&!o.ok&&o.ch.length===1&&o.got.length===1&&o.got!==o.ch){const c=L.conf[o.ch]||(L.conf[o.ch]={});c[o.got]=(c[o.got]||0)+1;}
- if(o.game||o.assisted||!o.ch||o.ch.length!==1||!o.dir)return persist();
+ L.days[dayKey(t)]=(L.days[dayKey(t)]||0)+1; // engagement (streak) counts any practice, games included
+ if(o.dir==="tx"&&S.keyType==="keyboard")o.assisted=true;
+ const eligible=!o.game&&!o.assisted&&o.first!==false;
+ if(eligible&&o.got&&o.ch&&!o.ok&&o.ch.length===1&&o.got.length===1&&o.got!==o.ch){const c=L.conf[o.ch]||(L.conf[o.ch]={});c[o.got]=(c[o.got]||0)+1;}
+ if(!eligible||!o.ch||o.ch.length!==1||!o.dir)return persist();
  const st=L[o.dir],it=st[o.ch]||(st[o.ch]={ema:0,n:0,box:0,due:0,last:0,lat:null,latP:null});
  it.ema=it.n?it.ema*0.8+(o.ok?0.2:0):(o.ok?1:0);it.n++;it.last=t;
  if(o.ok&&o.ms>0&&o.ms<6000){const k=o.input==="paddle"?"latP":"lat";it[k]=it[k]==null?o.ms:Math.round(it[k]*0.75+o.ms*0.25);}
- if(o.ok&&o.first!==false){it.box=Math.min(5,it.box+1);it.due=t+INTERVALS[it.box];}else if(!o.ok){it.box=0;it.due=t+60e3;}
+ // Leitner box: a correct answer promotes only when the item is new or due, so one long run can't jump a letter to 16 days
+ if(o.ok){if(!it.due||it.due<=t){it.box=Math.min(5,it.box+1);it.due=t+INTERVALS[it.box];}}else{it.box=0;it.due=t+60e3;}
  persist();}
-function medianLat(k="lat"){const v=Object.values(L.rx).map(x=>x[k]).filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null;}
-function dueItems(set){const t=Date.now();return[...set].filter(c=>{const it=L.rx[c];return it&&it.n&&it.due<=t;});}
+function medianLat(k="lat"){ // median of per-letter smoothed response times
+const v=Object.values(L.rx).map(x=>x[k]).filter(x=>x!=null).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null;}
+function dueItems(set){const t=Date.now();return[...set].filter(c=>{const it=L.rx[c];return it&&it.n&&it.due<=t;}).sort((a,b)=>L.rx[a].due-L.rx[b].due);}
+function fmtDue(due){const d=due-Date.now();if(d<=0)return'<span class="warn">due now</span>';if(d<36e5)return Math.max(1,Math.round(d/6e4))+" min";if(d<864e5)return Math.round(d/36e5)+" h";return Math.round(d/864e5)+" d";}
 let lastPick="";
-function weighted(set,dir="rx"){const t=Date.now(),med=medianLat();set=[...set];
- const w=set.map(c=>{const it=L[dir][c];if(!it||!it.n)return 2.2;let x=1+3*(1-it.ema);if(it.due<=t)x+=1.5;if(med&&it.lat&&it.lat>med*1.3)x+=1;return x;});
+function weighted(set,dir="rx",latKey="lat"){const t=Date.now(),med=medianLat(latKey);set=[...set];
+ const w=set.map(c=>{const it=L[dir][c];if(!it||!it.n)return 2.2;let x=1+3*(1-it.ema);if(it.due<=t)x+=1.5;if(med&&it[latKey]&&it[latKey]>med*1.3)x+=1;return x;});
  for(let tries=0;tries<2;tries++){let tot=w.reduce((a,b)=>a+b,0),r=Math.random()*tot,pick=set[set.length-1];for(let i=0;i<w.length;i++){r-=w[i];if(r<=0){pick=set[i];break;}}
   if(pick!==lastPick||set.length<3||tries){lastPick=pick;return pick;}}return set[0];}
 function confusers(ch,set,n=3){const pool=new Map();const add=(c,w)=>{if(c!==ch&&set.includes(c))pool.set(c,(pool.get(c)||0)+w);};
@@ -320,11 +331,14 @@ function audio(){if(AC){if(AC.state==="suspended")AC.resume();return;}
  noiseG=AC.createGain();noiseG.gain.value=0;ns.connect(bp).connect(noiseG).connect(master);ns.start();}
 function band(on){audio();const t=AC.currentTime;noiseG.gain.setTargetAtTime(on?S.noise*0.6:0,t,0.2);
  if(on&&S.qsb){fade.gain.setValueAtTime(0.68,t);lfoAmt.gain.setValueAtTime(0.3,t);}else{fade.gain.setValueAtTime(1,t);lfoAmt.gain.setValueAtTime(0,t);}}
-function toneOn(t){gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.setTargetAtTime(1,t,RAMP/3);}
-function toneOff(t){gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.setTargetAtTime(0,t,RAMP/3);}
-function setTone(){if(osc)osc.frequency.value=S.tone;if(master)master.gain.value=S.vol;}
-let playTimers=[],playing=false,playEndPerf=0;
-function stopPlay(){if(!AC)return;playTimers.forEach(clearTimeout);playTimers=[];for(const g of[gain,rxGain]){g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(0,AC.currentTime);}playing=false;led(false);}
+function toneOn(t){const q=gain.gain;try{if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t);else{q.cancelScheduledValues(t);q.setValueAtTime(q.value,t);}}catch(e){}q.setTargetAtTime(1,t,RAMP/3);}
+function toneOff(t){const q=gain.gain;try{if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t);else{q.cancelScheduledValues(t);q.setValueAtTime(q.value,t);}}catch(e){}q.setTargetAtTime(0,t,RAMP/3);}
+function setTone(){if(!AC)return;const t=AC.currentTime;osc.frequency.setTargetAtTime(S.tone,t,0.01);master.gain.setTargetAtTime(S.vol,t,0.02);}
+let playTimers=[],playing=false,playEndPerf=0,playWaiters=[];
+// stopPlay(true) is used by play() itself: the callers already waiting keep waiting for the new sound (Replay/Repeat).
+// Any other stop (Esc, navigation) settles them with false so no async step is left hanging.
+function stopPlay(handover){playTimers.forEach(clearTimeout);playTimers=[];if(!handover){const w=playWaiters;playWaiters=[];w.forEach(r=>r(false));}
+ if(!AC)return;const t=AC.currentTime;for(const g of[rxGain,...(sending?[]:[gain])]){const q=g.gain;try{if(q.cancelAndHoldAtTime)q.cancelAndHoldAtTime(t);else q.cancelScheduledValues(t);q.setTargetAtTime(0,t,0.002);}catch(e){try{q.cancelScheduledValues(0);q.value=0;}catch(_){}}}playing=false;ledPlay(false);}
 function tokenize(s){const o=[];for(let i=0;i<s.length;i++){if(s[i]==="<"){const j=s.indexOf(">",i);if(j>0){o.push(s.slice(i,j+1));i=j;continue;}}o.push(s[i]===" "||s[i]==="\n"?" ":s[i]);}return o;}
 // schedule Morse; returns {sched:[[on,off]...], total} in seconds relative to start
 function layout(text,w,spacing,eff){const T=timing(w,spacing,eff);let t=0;const sched=[];const toks=tokenize(text.toUpperCase());let prevChar=false;
@@ -333,15 +347,21 @@ function layout(text,w,spacing,eff){const T=timing(w,spacing,eff);let t=0;const 
   [...code].forEach((sy,j)=>{const d=sy==="."?T.u:3*T.u;sched.push([t,t+d]);t+=d;if(j<code.length-1)t+=T.u;});t+=T.cg;prevChar=true;}
  return{sched,total:t};}
 // opt: {wpm, tone, rx:true (other station), farns:false (standard timing), spacing, eff}
-function play(text,opt={}){audio();stopPlay();const w=opt.wpm||S.wpm;const spacing=opt.farns===false?"standard":(opt.spacing||S.spacing);
+function play(text,opt={}){audio();stopPlay(true);const w=opt.wpm||S.wpm;const spacing=opt.farns===false?"standard":(opt.spacing||S.spacing);
  const G=opt.rx?rxGain:gain;if(opt.rx)rxOsc.frequency.value=opt.tone||(S.tone+S.rxOffset);
  const lay=layout(text,w,spacing,opt.eff);const t0=AC.currentTime+0.06;const now0=AC.currentTime;const p=G.gain;
- p.cancelScheduledValues(now0);p.setValueAtTime(0,now0);const src=opt.rx?"rx":"play";let lastOff=0;
+ try{if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now0);else p.cancelScheduledValues(now0);p.setTargetAtTime(0,now0,0.002);}catch(e){}const src=opt.rx?"rx":"play";let lastOff=0;
  for(const[a0,b0]of lay.sched){const a=t0+a0,b=t0+b0;try{p.setValueCurveAtTime(UP,a,RAMP);p.setValueCurveAtTime(DOWN,b,RAMP);}catch(e){p.setValueAtTime(0,a);p.linearRampToValueAtTime(1,a+RAMP);p.setValueAtTime(1,b);p.linearRampToValueAtTime(0,b+RAMP);}
-  playTimers.push(setTimeout(()=>led(true,src),(a-now0)*1000),setTimeout(()=>led(false,src),(b-now0)*1000));lastOff=b;}
+  lastOff=b;}
+ const marksMs=lay.sched.map(([a0,b0])=>[(t0+a0-now0)*1000,(t0+b0-now0)*1000]);ledSchedule(marksMs,src);
  playing=true;const endMs=((lastOff||t0)-now0)*1000+RAMP*1000;const totalMs=(t0+lay.total-now0)*1000;
  playEndPerf=performance.now()+endMs; // end of the last audible mark (for latency)
- return new Promise(r=>playTimers.push(setTimeout(()=>{playing=false;r();},Math.max(endMs,opt.tail===false?endMs:Math.min(totalMs,endMs+120)))));}
+ return new Promise(r=>{playWaiters.push(r);playTimers.push(setTimeout(()=>{playing=false;ledPlay(false);const w=playWaiters;playWaiters=[];w.forEach(f=>f(true));},Math.max(endMs,opt.tail===false?endMs:Math.min(totalMs,endMs+120))));});}
+// one rAF loop drives the LED/tape for playback instead of two timers per mark
+let ledSched=null,ledRaf=0;function ledSchedule(m,src){ledSched={t0:performance.now(),m,src,i:0,on:false};if(!ledRaf)ledRaf=requestAnimationFrame(ledTick);}
+function ledTick(){ledRaf=0;const L_=ledSched;if(!L_)return;const t=performance.now()-L_.t0;while(L_.i<L_.m.length&&t>=L_.m[L_.i][1]){if(L_.on){led(false,L_.src);L_.on=false;}else{led(true,L_.src);led(false,L_.src);}L_.i++;}
+ if(L_.i>=L_.m.length){ledSched=null;return;}const on=t>=L_.m[L_.i][0];if(on!==L_.on){led(on,L_.src);L_.on=on;}ledRaf=requestAnimationFrame(ledTick);}
+function ledPlay(){if(ledSched&&ledSched.on)led(false,ledSched.src);ledSched=null;if(ledRaf){cancelAnimationFrame(ledRaf);ledRaf=0;}}
 // soft UI earcons, timbrally distinct from the CW tone
 function earcon(kind){if(!S.uiSounds)return;audio();const t=AC.currentTime+0.01;const notes=kind==="ok"?[[1760,0],[2637,.07]]:kind==="bad"?[[330,0],[262,.09]]:kind==="win"?[[1319,0],[1760,.09],[2093,.18],[2637,.27]]:[[1568,0]];
  for(const[f,dt]of notes){const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(0.045*S.vol*2,t+dt+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dt+(kind==="bad"?0.22:0.16));o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+0.25);}}
@@ -401,8 +421,10 @@ addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.code==="Slash"){e.preventDefault();shortcuts();return;}
  if((e.ctrlKey||e.metaKey)&&e.code==="Comma"){e.preventDefault();go("settings");return;}
  if(!inText&&(e.code==="PageUp"||e.code==="PageDown")){setWpm(S.wpm+(e.code==="PageUp"?1:-1));e.preventDefault();return;}
+ if(e.repeat&&!inText&&roleOf(codeOf(e))){e.preventDefault();return;}
+ if((e.code==="Enter"||e.code==="Space")&&isControl(t)&&!inText)return; // a focused button/checkbox gets Space/Enter, not the straight key
  const role=roleOf(codeOf(e));
- if(role&&!(inText&&!/^k:Control/.test(codeOf(e)))){inputDown(e);return;}
+ if(role&&!inText){inputDown(e);return;} // inside a text box Ctrl/[ ] stay editing keys (Ctrl+C, Ctrl+V) and never stop the test
  if(S.keyType==="keyboard"&&!inText&&!isControl(t)&&!typingView&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.length===1){const ch=e.key.toUpperCase();if(MORSE[ch]){emitChar(ch,MORSE[ch],[]);play(ch);}else if(ch===" ")emitWord();e.preventDefault();return;}
  if((e.code==="Enter"||e.code==="Space")&&isControl(t)&&!inText)return; // let focused controls activate
  if(inText&&e.key.length===1)return;
@@ -415,33 +437,42 @@ addEventListener("mousedown",e=>{if(learnCb){e.preventDefault();e.stopPropagatio
 addEventListener("click",e=>{if(swallowClick){swallowClick=false;e.preventDefault();e.stopPropagation();}},true);
 addEventListener("mouseup",e=>{if(swallowClick){e.preventDefault();e.stopPropagation();}inputUp(e);},true);
 addEventListener("contextmenu",e=>{if(e.target.closest("#view")&&!isText(e.target))e.preventDefault();});
-addEventListener("blur",()=>{pad.dit=pad.dah=false;latch={dit:false,dah:false};if(pad.straight){pad.straight=false;straightUp();}});
+addEventListener("blur",()=>cancelKeying());
+document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelKeying();flushL();}});
+// Stop any element in progress without decoding it: clears pads, latches, the tone, and every keyer timer.
+let keyGen=0,keyTimers=[];
+function cancelKeying(){keyGen++;keyTimers.forEach(clearTimeout);keyTimers=[];clearTimeout(gapTimer);pad.dit=pad.dah=pad.straight=false;latch={dit:false,dah:false};
+ if(sending&&AC){toneOff(AC.currentTime);led(false);}sending=false;keyerBusy=false;lastEl=null;elems="";marks=[];lastMarkEnd=0;prevCharEnd=0;if(learnCb){learnCb=null;}}
 
 function markBegin(){const t=now();clearTimeout(gapTimer);markStart=t;audio();toneOn(AC.currentTime);led(true);sending=true;if(onMarkStart)onMarkStart(t);}
 function markEnd(type){const t=now();toneOff(AC.currentTime);led(false);sending=false;
- const m={type,dur:t-markStart,gap:lastMarkEnd?markStart-lastMarkEnd:0};if(!marks.length)m.cg=prevCharEnd?markStart-prevCharEnd:0;
+ const first=!marks.length;const m={type,dur:t-markStart,gap:!first&&lastMarkEnd?markStart-lastMarkEnd:0};if(first)m.cg=prevCharEnd?markStart-prevCharEnd:0;
  marks.push(m);lastMarkEnd=t;elems+=type;if(onElement)onElement(elems);armGap();}
-function armGap(){clearTimeout(gapTimer);const u=straightUnit()*1000;
- gapTimer=setTimeout(()=>{if(sending||keyerBusy)return;finishChar();gapTimer=setTimeout(()=>{prevCharEnd=0;emitWord();},4*u);},2.5*u*(S.keyType==="straight"?1.2:1));}
-function finishChar(){if(!elems)return;const code=elems;elems="";const ch=REV[code]||"*";const m=marks;marks=[];prevCharEnd=lastMarkEnd;lastMarkEnd=0;emitChar(ch,code,m);}
+function armGap(){clearTimeout(gapTimer);const u=straightUnit()*1000,g=keyGen;
+ const k=(S.keyType==="straight"||S.keyType==="bug")?1.15:1,charAt=lastMarkEnd*1000+2.0*u*k,wordAt=lastMarkEnd*1000+5.0*u*k;
+ gapTimer=setTimeout(()=>{if(g!==keyGen||sending||keyerBusy)return;finishChar();gapTimer=setTimeout(()=>{if(g!==keyGen)return;prevCharEnd=0;emitWord();},Math.max(0,wordAt-performance.now()));},Math.max(0,charAt-performance.now()));}
+function finishChar(){if(!elems)return;const code=elems;elems="";const ch=REV[code]||"*";const m=marks;marks=[];prevCharEnd=lastMarkEnd;emitChar(ch,code,m);}
 function emitChar(ch,code,m){adaptUnit(m);if(onChar)onChar(ch,code,m);}
 function emitWord(){if(onWord)onWord();}
 let sUnit=null;function straightUnit(){return (S.keyType==="straight"||S.keyType==="bug")&&sUnit?sUnit:unit();}
 function straightDown(){markBegin();}
-function straightUp(){const d=now()-markStart;const u=straightUnit();markEnd(d<2*u?".":"-");}
+function straightUp(){if(!sending)return;const d=now()-markStart;const u=straightUnit();markEnd(d<2*u?".":"-");}
 function adaptUnit(m){if(S.keyType!=="straight"||!m.length)return;let u=sUnit||unit();for(const x of m){const est=x.type==="."?x.dur:x.dur/3;u=u*0.8+est*0.2;}sUnit=Math.min(Math.max(u,0.024),0.3);}
 function runKeyer(){if(keyerBusy)return;const nxt=pickNext();if(nxt)sendEl(nxt);}
 function pickNext(){if(S.keyType==="bug")return (pad.dit||latch.dit)?".":null;
  const d=pad.dit||latch.dit,h=pad.dah||latch.dah;if(d&&h)return lastEl==="."?"-":".";if(d)return ".";if(h)return "-";return null;}
-function sendEl(el){keyerBusy=true;lastEl=el;const u=unit();latch={dit:false,dah:false};
+function sendEl(el){keyerBusy=true;lastEl=el;const u=unit(),g=keyGen;latch={dit:false,dah:false};
+ // Iambic B remembers the opposite paddle squeezed during this element; Iambic A does not
  if(S.keyType==="iambicB"&&pad.dit&&pad.dah){if(el===".")latch.dah=true;else latch.dit=true;}
  markBegin();
- setTimeout(()=>{markEnd(el);clearTimeout(gapTimer);
-  setTimeout(()=>{keyerBusy=false;const n=pickNext();if(n)sendEl(n);else{lastEl=null;latch={dit:false,dah:false};armGap();}},u*1000);},(el==="."?u:3*u)*1000);}
+ keyTimers.push(setTimeout(()=>{if(g!==keyGen)return;markEnd(el);clearTimeout(gapTimer);
+  keyTimers.push(setTimeout(()=>{if(g!==keyGen)return;keyTimers=[];keyerBusy=false;if(S.keyType==="iambicA")latch={dit:false,dah:false};const n=pickNext();if(n)sendEl(n);else{lastEl=null;latch={dit:false,dah:false};armGap();}},u*1000));},(el==="."?u:3*u)*1000));}
 
 // ================= Helpers =================
 const $=s=>document.querySelector(s);const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const view=document.getElementById("view");
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+function readQsoLog(){try{const v=JSON.parse(localStorage.getItem("cwt.qsolog")||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function h(html){view.innerHTML=`<div class="wrap">${html}</div>`;}
 function setWpm(w){S.wpm=Math.max(5,Math.min(50,w));if(S.eff>S.wpm)S.eff=S.wpm;save();}
@@ -457,7 +488,7 @@ function group(mode){mode=mode||S.mode;if(mode==="calls")return callsign();if(mo
 function codeStr(c){return(PROSIGN[c]||MORSE[c]||"").replace(/\./g,"·").replace(/-/g,"−");}
 function textCode(t){return tokenize(t.toUpperCase()).map(c=>c===" "?" / ":codeStr(c)).join(" ");}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let runId=0;function newRun(){runId++;stopPlay();if(AC)band(false);resetHooks();return runId;}
+let runId=0;function newRun(){runId++;stopPlay();if(AC)band(false);cancelKeying();resetHooks();return runId;}
 function resetHooks(){onChar=onWord=onElement=onMarkStart=null;view.onKey=null;view.onEsc=null;elems="";marks=[];typingView=false;if(window.speechSynthesis)speechSynthesis.cancel();}
 // Character error rate scoring: (substitutions + deletions + insertions) / reference characters.
 function align(a,b){const n=a.length,m=b.length,D=[];for(let i=0;i<=n;i++){D[i]=new Array(m+1);D[i][0]=i;}for(let j=0;j<=m;j++)D[0][j]=j;
@@ -469,17 +500,17 @@ function align(a,b){const n=a.length,m=b.length,D=[];for(let i=0;i<=n;i++){D[i]=
   else{ops.push({t:"ins",h:b[j-1]});j--;}}
  return ops.reverse();}
 function score(target,got){const T=target.toUpperCase().replace(/\s+/g," ").trim(),G=got.toUpperCase().replace(/\s+/g," ").trim();
- const ref=[...T.replace(/ /g,"")],hyp=[...G.replace(/ /g,"")];const ops=align(ref,hyp);
+ const ref=[...T.replace(/ /g,"")],hyp=[...G.replace(/ /g,"")].slice(0,ref.length*2+20);const ops=align(ref,hyp);
  let sub=0,del=0,ins=0;for(const o of ops){if(o.t==="sub")sub++;else if(o.t==="del")del++;else if(o.t==="ins")ins++;}
- const n=ref.length||1,cer=(sub+del+ins)/n,pct=Math.max(0,Math.round(100*(1-cer)));
+ const n=ref.length||1,cer=(sub+del+ins)/n,pct=Math.max(0,Math.round(100*(1-cer)));const pass=p=>100*(sub+del+ins)<=(100-p)*ref.length;
  const spaceAfter=new Set();{let k=-1;for(const ch of T){if(ch===" ")spaceAfter.add(k);else k++;}}
  let html="",said=[];for(const o of ops){if(o.t==="ok")html+=`<span class="ok">${esc(o.r)}</span>`;else if(o.t==="sub"){html+=`<span class="sub" title="you: ${esc(o.h)}">${esc(o.r)}<sup>${esc(o.h)}</sup></span>`;said.push(`${o.r} copied as ${o.h}`);}
   else if(o.t==="del"){html+=`<span class="del" title="missed">${esc(o.r)}</span>`;said.push(`${o.r} missed`);}else{html+=`<span class="ins" title="extra">${esc(o.h)}</span>`;said.push(`extra ${o.h}`);}
   if(o.ri!=null&&spaceAfter.has(o.ri))html+="<span> </span>";}
  const perChar=ops.filter(o=>o.ri!=null).map(o=>({ch:o.r,ok:o.t==="ok",got:o.t==="sub"?o.h:""}));
- let errors=0,recovered=0;for(let k=0;k<perChar.length;k++)if(!perChar[k].ok){errors++;if(perChar[k+1]&&perChar[k+1].ok)recovered++;}
+ let errors=0,recovered=0;{const ev=ops.map(o=>o.t);for(let k=0;k<ev.length;k++)if(ev[k]!=="ok"){while(k+1<ev.length&&ev[k+1]!=="ok")k++;errors++;if(ev[k+1]==="ok")recovered++;}}
  const wb=Math.abs(T.split(" ").length-(G?G.split(" ").length:0));
- return{pct,cer,sub,del,ins,perChar,errors,recovered,wordBoundary:wb,html:`<span class="diff mono" aria-label="${esc(said.join(", ")||"all correct")}">${html}</span>`};}
+ return{pct,cer,sub,del,ins,pass90:pass(90),perChar,errors,recovered,wordBoundary:wb,html:`<span class="diff mono" aria-label="${esc(said.join(", ")||"all correct")}">${html}</span>`};}
 function recordScore(r,mode,dir="rx",extra={}){for(const p of r.perChar)trial(Object.assign({mode,dir,ch:p.ch,ok:p.ok,got:p.got},extra));}
 const LEGEND=`<span class="cap">Legend: <span class="ok">A</span> correct · <span class="diff"><span class="sub">A<sup>B</sup></span></span> copied wrong · <span class="diff"><span class="del">A</span></span> missed · <span class="diff"><span class="ins">X</span></span> extra</span>`;
 
@@ -504,11 +535,11 @@ function setSeg(id,v){document.querySelectorAll(`#${id} button`).forEach(x=>x.se
 function toast(msg){const t=document.getElementById("toast");t.innerHTML=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600);}
 function ask(title,msg,ok="OK",danger=false,cancel="Cancel"){return new Promise(res=>{const d=document.getElementById("dlg");dlgT.textContent=title;dlgM.textContent=msg;
  dlgB.innerHTML=(cancel?`<button id="dlgC">${esc(cancel)}</button>`:"")+`<button class="primary${danger?" danger":""}" id="dlgO">${esc(ok)}</button>`;
- const done=v=>{d.close();res(v);};if(cancel)dlgC.onclick=()=>done(false);dlgO.onclick=()=>done(true);d.oncancel=e=>{e.preventDefault();done(false);};d.showModal();dlgO.focus();});}
-function confetti(){earcon("win");if(reducedMotion())return;const c=document.getElementById("confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const P=[];const cols=["#0a84ff","#30d158","#ff9f0a","#bf5af2","#64d2ff","#ffd60a","#ff453a"];
+ const done=v=>{d.close();res(v);};if(cancel)dlgC.onclick=()=>done(false);dlgO.onclick=()=>done(true);d.oncancel=e=>{e.preventDefault();done(false);};d.showModal();(danger&&cancel?dlgC:dlgO).focus();});}
+let confettiRaf=0;function confetti(){earcon("win");if(reducedMotion())return;cancelAnimationFrame(confettiRaf);const c=document.getElementById("confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const P=[];const cols=["#0a84ff","#30d158","#ff9f0a","#bf5af2","#64d2ff","#ffd60a","#ff453a"];
  for(let i=0;i<160;i++)P.push({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*15,vy:Math.random()*-13-4,r:Math.random()*6+4,c:cols[i%7],a:Math.random()*6,va:(Math.random()-.5)*.3});
  let f=0;(function step(){x.clearRect(0,0,c.width,c.height);for(const p of P){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore();}
- if(++f<150)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height);})();}
+ if(++f<150)confettiRaf=requestAnimationFrame(step);else{confettiRaf=0;x.clearRect(0,0,c.width,c.height);}})();}
 function hidpi(cv,w,hgt){const dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(hgt*dpr);cv.style.aspectRatio=w+"/"+hgt;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);return c;}
 function empty(icon,title,text,btn,go_){return `<div class="empty">${ICON[icon]||""}<b>${esc(title)}</b><span>${esc(text)}</span>${btn?`<button class="primary" data-go="${go_}">${esc(btn)}</button>`:""}</div>`;}
 function wireGo(){view.querySelectorAll("[data-go]").forEach(x=>x.onclick=()=>go(x.dataset.go));}
@@ -525,7 +556,7 @@ const NAV=[
  ["Library",[["ref","Code Chart"],["guide","Field Guide"],["free","Free Keying"]]]];
 const FOOT=[["stats","Progress"],["settings","Settings"]];
 let VIEWS={};let curView="home";
-function go(k){if(!VIEWS[k])k="home";newRun();curView=k;document.querySelectorAll(".nav").forEach(b=>{if(b.dataset.k===k)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+function go(k){if(!VIEWS[k])k="home";const ae=document.activeElement;if(ae&&isText(ae)&&view.contains(ae))ae.dispatchEvent(new Event("change",{bubbles:true}));newRun();curView=k;document.querySelectorAll(".nav").forEach(b=>{if(b.dataset.k===k)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
  view.classList.remove("fade-in");void view.offsetWidth;view.classList.add("fade-in");view.scrollTop=0;VIEWS[k]();history.replaceState(null,"","#"+k);
  const h2=view.querySelector("h2");if(h2){h2.tabIndex=-1;h2.focus({preventScroll:true});}wireGo();}
 function buildNav(){const mk=([k,t])=>{const b=document.createElement("button");b.className="nav";b.innerHTML=(ICON[k]||"")+`<span>${t}</span>`;b.dataset.k=k;b.title=t;b.onclick=()=>go(k);return b;};
@@ -598,7 +629,7 @@ ${[["icr","Instant Recognition","Hear a sound, answer instantly. Measures how fa
 
 // ================= Instant Recognition (code-voice) =================
 function vIcr(){const id=newRun();const bench=!!S._bench;S._bench=false;
- let target="",t0=0,answered=true,n=0,ok=0,lats=[],timer=null,benchQ=[],benchRes=[],pair=null;
+ let target="",t0=0,answered=true,n=0,ok=0,lats=[],timer=null,benchQ=[],benchRes=[],pair=null,nonce=0,running=false,rated=true,graded=0;
  const input=bench?"keys":S.icrInput;
  h(`<h2>${bench?"Benchmark":"Instant Recognition"}</h2><p class="sub">${bench?"20 characters from the letters you know, no hints, no weighting. Answer by typing the letter. Your result is saved so you can see real progress over time.":"Hear a sound and answer as fast as you can. You'll see and hear the answer right away. Speed matters as much as accuracy, because instant recognition is what lets you copy at speed. Nothing is shown as dots and dashes."}</p>
 ${bench?"":`<div class="row">${seg("iSet",[["koch","Koch set"],["letters","Letters"],["numbers","Numbers"],["all","All"],["contrast","Confusable pairs"]],S.icrSet,"Characters")}<span class="spacer"></span>${seg("iIn",[["keys","Type it"],["paddle","Key it"],["free","Hands-free"]],input,"Answer with")}</div>`}
@@ -615,35 +646,36 @@ ${bench?"":`<div class="row">${seg("iSet",[["koch","Koch set"],["letters","Lette
   if(S.icrSet==="contrast"){if(!pair||Math.random()<.25){const tc=topConfusions(12).filter(([a,b])=>set.includes(a)&&set.includes(b));
     pair=tc.length?rnd(tc).slice(0,2):(()=>{const a=weighted(set);const c=confusers(a,set,1);return[a,c[0]||rnd(set)];})();}return rnd(pair);}
   const due=dueItems(set);return due.length&&Math.random()<.5?rnd(due):weighted(set);}
- async function next(){if(id!==runId)return;if(bench&&n>=20)return finishBench();clearTimeout(timer);target=pick();answered=false;iBig.textContent="";iBig.className="huge";iRes.textContent="";
+ async function next(){if(id!==runId)return;if(bench&&n>=20)return finishBench();clearTimeout(timer);const my=++nonce;running=true;target=pick();answered=true;rated=true;iBig.textContent="";iBig.className="huge";iRes.textContent="";
   iHint.textContent=input==="keys"?"Type the letter you hear":input==="paddle"?"Key the letter you hear":"Say it in your head…";iGo.textContent="Stop";
-  await play(target,{tail:false});if(id!==runId)return;t0=playEndPerf;
-  if(input==="free")timer=setTimeout(()=>reveal(null,0,true),Math.max(700,1100-Math.min(400,n*10)));else timer=setTimeout(()=>answer("",4000),4000);}
+  const played=await play(target,{tail:false});if(id!==runId||my!==nonce||!running)return;t0=playEndPerf;answered=false;if(input==="paddle")firstMark=0;
+  if(input==="free")timer=setTimeout(()=>{if(my===nonce)reveal(null,0,true);},Math.max(700,1100-Math.min(400,n*10)));else timer=setTimeout(()=>{if(my===nonce)answer("",4000);},4000);}
  function answer(got,ms){if(answered||id!==runId)return;answered=true;clearTimeout(timer);const right=got===target;n++;if(right){ok++;lats.push(ms);}
   trial({mode:bench?"bench":"icr",dir:"rx",ch:target,got,ok:right,ms:right?ms:0,input,first:true,assisted:bench});
-  if(bench){benchRes.push({ch:target,ok:right,ms});iBig.textContent="•";iRes.textContent="";upd();setTimeout(next,350);return;}
+  if(bench){benchRes.push({ch:target,ok:right,ms});iBig.textContent="•";iRes.textContent="";upd(true);const my=nonce;timer=setTimeout(()=>{if(my===nonce&&running)next();},350);return;}
   reveal(got,ms,false);}
- async function reveal(got,ms,free){answered=true;const right=free||got===target;iBig.textContent=target;iBig.className="huge "+(free?"":right?"ok":"bad");
-  if(free){iRes.innerHTML="Did you get it? <kbd>Y</kbd> yes · <kbd>N</kbd> no (or just keep going)";n++;}
+ async function reveal(got,ms,free){answered=true;const my=nonce;const right=free||got===target;iBig.textContent=target;iBig.className="huge "+(free?"":right?"ok":"bad");
+  if(free){iRes.innerHTML="Did you get it? <kbd>Y</kbd> yes · <kbd>N</kbd> no (or just keep going)";rated=false;}
   else if(right){const tag=myMed?(ms<myMed*0.85?`<span class="pill g">faster than usual</span>`:ms>myMed*1.25?`<span class="pill o">slower than usual</span>`:`<span class="pill">your usual pace</span>`):"";iRes.innerHTML=`<span class="ok">✓</span> ${Math.round(ms)} ms ${tag}`;good();}
   else{iRes.innerHTML=got?`<span class="bad">✕</span> You answered <b class="mono">${esc(got)}</b>. Listen again:`:`<span class="bad">No answer.</span> Listen again:`;badS();}
   upd();speak(target);
-  if(!right&&!free){await sleep(700);if(id!==runId)return;await play(target);await sleep(500);}else await sleep(free?1300:550);
-  if(id===runId&&iGo.textContent==="Stop")next();}
- function upd(){iAcc.textContent=n?Math.round(100*ok/n)+"%":"—";iLat.textContent=lats.length?Math.round(med(lats))+" ms":"—";iN.textContent=n;}
+  if(!right&&!free){await sleep(700);if(id!==runId||my!==nonce)return;await play(target);await sleep(500);}else await sleep(free?1300:550);
+  if(id===runId&&my===nonce&&running)next();}
+ function upd(hide){const den=input==="free"?graded:n;iAcc.textContent=bench?"—":den?Math.round(100*ok/den)+"%":"—";iLat.textContent=lats.length?Math.round(med(lats))+" ms":"—";iN.textContent=n;}
  function finishBench(){const acc=Math.round(100*benchRes.filter(x=>x.ok).length/20),m=Math.round(med(benchRes.filter(x=>x.ok).map(x=>x.ms)));
   L.bench.push({date:dayKey(),acc,median:m,lesson:S.koch});persist();iBig.textContent=acc+"%";iBig.className="huge";iGo.textContent="Done";
   const miss=benchRes.filter(x=>!x.ok).map(x=>x.ch);iRes.innerHTML=`Median response ${m} ms.${miss.length?` Missed: <span class="mono">${esc(miss.join(" "))}</span>`:" No misses."}`;earcon("win");announce(`Benchmark ${acc} percent`);}
- iGo.onclick=()=>{if(iGo.textContent==="Stop"){iGo.textContent="Start";answered=true;clearTimeout(timer);stopPlay();iHint.textContent="Paused";return;}if(iGo.textContent==="Done")return go("stats");next();};
- iRep.onclick=()=>{if(target)play(target);};
- if(input==="paddle"){let firstMark=0;onMarkStart=t=>{if(!answered&&!firstMark)firstMark=performance.now();};onChar=ch=>{if(answered)return;const ms=(firstMark||performance.now())-t0;firstMark=0;answer(ch,ms);};}
+ const pause=()=>{running=false;nonce++;iGo.textContent="Start";answered=true;rated=true;clearTimeout(timer);stopPlay();iHint.textContent="Paused";};
+ iGo.onclick=()=>{if(iGo.textContent==="Stop"){pause();return;}if(iGo.textContent==="Done")return go("stats");next();};
+ iRep.onclick=()=>{if(!target||bench)return;if(!answered){answered=true;clearTimeout(timer);trial({mode:"icr",dir:"rx",ch:target,ok:false,assisted:true});}play(target);}; // replay before answering = not a first attempt
+ let firstMark=0;if(input==="paddle"){onMarkStart=t=>{if(!answered&&!firstMark)firstMark=performance.now();};onChar=ch=>{if(answered)return;const ms=(firstMark||performance.now())-t0;firstMark=0;answer(ch,ms);};}
  view.onKey=e=>{const k=e.key.toUpperCase();
   if(e.code==="Space"&&answered&&iGo.textContent!=="Stop"&&iGo.textContent!=="Done"){next();return true;}
   if(e.code==="KeyR"&&(answered||input!=="keys")){iRep.click();return true;}
-  if(input==="free"&&answered&&(e.code==="KeyY"||e.code==="KeyN")){trial({mode:"icr",dir:"rx",ch:target,ok:e.code==="KeyY",input:"self",first:true});if(e.code==="KeyY")ok++;upd();return true;}
+  if(input==="free"&&!rated&&(e.code==="KeyY"||e.code==="KeyN")){rated=true;graded++;n++;trial({mode:"icr",dir:"rx",ch:target,ok:e.code==="KeyY",input:"self",first:true});if(e.code==="KeyY")ok++;upd();return true;}
   if(input==="keys"&&!answered&&k.length===1&&(MORSE[k])){answer(k,performance.now()-t0);return true;}
   return false;};
- view.onEsc=()=>{answered=true;clearTimeout(timer);iGo.textContent="Start";};}
+ view.onEsc=()=>{if(iGo.textContent==="Stop")pause();};}
 
 // ================= Head copy & word span =================
 function vHead(){const id=newRun();let sub=S.headSub||"head",src=S.headSrc||"known",word="",waiting=false,span=S.spanN||2,spanOk=0,seq=[];
@@ -656,19 +688,19 @@ function vHead(){const id=newRun();let sub=S.headSub||"head",src=S.headSrc||"kno
  const words=()=>{if(src==="known"){const k=knownWords("common");return k||ALLWORDS.filter(w=>w.length<=4);}return src==="ham"?HAM_WORDS:ALLWORDS;};
  const opt={spacing:"wordsworth"};
  const stat=()=>{hStat.textContent=sub==="head"?`Head copy: ${L.head.ok} of ${L.head.n} got it.${src==="known"&&!knownWords("common")?" (Not enough known letters yet for real words, using short common words.)":""}`:`Current span: ${span} words · best: ${L.spanBest}`;};stat();
- async function next(){if(id!==runId)return;hRes.textContent="";hAns.innerHTML="";src=S.headSrc||"known";
-  if(sub==="head"){word=rnd(words());hBig.textContent="";hHint.textContent="Listen…";await play(word,opt);if(id!==runId)return;hHint.textContent="Hold it in your head…";await sleep(1400);if(id!==runId)return;
+ let hn=0,busy=false;async function next(){if(id!==runId||busy)return;busy=true;const my=++hn;waiting=false;hRes.textContent="";hAns.innerHTML="";src=S.headSrc||"known";try{
+  if(sub==="head"){word=rnd(words());hBig.textContent="";hHint.textContent="Listen…";await play(word,opt);if(id!==runId||my!==hn)return;hHint.textContent="Hold it in your head…";await sleep(1400);if(id!==runId||my!==hn)return;
    hBig.textContent=word;speak(word);hHint.textContent="Did you get it?";waiting=true;
    hAns.innerHTML=`<button class="primary" data-r="2">Got it (1)</button><button data-r="1">Partly (2)</button><button data-r="0">Missed (3)</button>`;hAns.querySelectorAll("button").forEach(b=>b.onclick=()=>rate(+b.dataset.r));}
-  else{seq=[];for(let i=0;i<span;i++)seq.push(rnd(words()));hBig.textContent="";hHint.textContent=`Listen to ${span} words, then type them in order`;await play(seq.join(" "),opt);if(id!==runId)return;
+  else{seq=[];for(let i=0;i<span;i++)seq.push(rnd(words()));hBig.textContent="";hHint.textContent=`Listen to ${span} words, then type them in order`;await play(seq.join(" "),opt);if(id!==runId||my!==hn)return;
    hHint.textContent="Type all the words, then Enter";hAns.innerHTML=`<input type="text" class="mono" id="hIn" style="width:min(520px,80vw);font-size:18px;text-transform:uppercase" aria-label="Words you heard" autocomplete="off">`;waiting=true;hIn.focus();
-   hIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();checkSpan();}};}}
+   hIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();checkSpan();}};}}finally{if(my===hn)busy=false;}}
  function rate(r){if(!waiting)return;waiting=false;L.head.n++;if(r===2)L.head.ok++;trial({mode:"head",dir:"rx",word,ok:r===2,partial:r===1});
-  r===2?good():null;stat();setTimeout(next,450);}
- function checkSpan(){if(!waiting)return;waiting=false;const got=hIn.value.toUpperCase().trim().split(/\s+/);const res=seq.map((w,i)=>got[i]===w);const all=res.every(Boolean);
+  r===2?good():null;stat();const my=hn;setTimeout(()=>{if(id===runId&&my===hn)next();},450);}
+ function checkSpan(){if(!waiting)return;waiting=false;const got=hIn.value.toUpperCase().trim().split(/\s+/);const res=seq.map((w,i)=>got[i]===w);const all=res.every(Boolean)&&got.length===seq.length; // extra words don't pass
   hBig.innerHTML=seq.map((w,i)=>`<span class="${res[i]?"ok":"bad"}">${esc(w)}</span>`).join(" ");trial({mode:"span",dir:"rx",n:span,ok:all});
-  if(all){good();spanOk++;if(spanOk>=2){span++;spanOk=0;toast(`Span up: ${span} words`);}if(span-1>L.spanBest&&all)L.spanBest=Math.max(L.spanBest,seq.length);}else{badS();spanOk=0;span=Math.max(1,span-1);}
-  S.spanN=span;save();persist();stat();hRes.innerHTML=all?"All correct.":"Not quite. Shorter next time.";setTimeout(next,1600);}
+  if(all){good();spanOk++;if(spanOk>=2){span++;spanOk=0;toast(`Span up: ${span} words`);}L.spanBest=Math.max(L.spanBest,seq.length);}else{badS();spanOk=0;span=Math.max(1,span-1);}
+  S.spanN=span;save();persist();stat();hRes.innerHTML=all?"All correct.":"Not quite. Shorter next time.";const my=hn;setTimeout(()=>{if(id===runId&&my===hn)next();},1600);}
  hGo.onclick=next;hRep.onclick=()=>{if(sub==="head"&&word)play(word,opt);else if(seq.length)play(seq.join(" "),opt);};
  view.onKey=e=>{if(sub==="head"&&waiting&&/^Digit[123]$/.test(e.code)){rate({Digit1:2,Digit2:1,Digit3:0}[e.code]);return true;}if(e.code==="KeyR"){hRep.click();return true;}if(e.code==="Space"&&!waiting){next();return true;}return false;};}
 
@@ -687,38 +719,47 @@ const setOf=m=>m==="koch"?kochSet():charset(m);
 const liveCode=e=>e.replace(/\./g,"·").replace(/-/g,"−");
 
 // ================= Koch course =================
-function kochState(){const les=S.koch,passes=(L.kochPasses[les]||[]);const newc=les===1?"KM":KOCH[les];const it=L.rx[KOCH[les]]||{};
- const recent=L.trials.filter(t=>t.mode==="koch"&&t.ch===KOCH[les]).slice(-30);const nOk=recent.filter(t=>t.ok).length;
- return{les,passes,newc,newAcc:recent.length?nOk/recent.length:0,newN:recent.length,fam:L.kochFam&&L.kochFam[les]||0};}
+function kochState(){const les=S.koch,passes=(L.kochPasses[les]||[]);const newc=les===1?"KM":KOCH[les];
+ // newest-character check uses only this lesson's runs; lesson 1 must show both K and M
+ const per=[...newc].map(c=>{const r=L.trials.filter(t=>t.mode==="koch"&&t.ch===c&&(t.lesson==null||t.lesson===les)).slice(-30);return{c,n:r.length,acc:r.length?r.filter(t=>t.ok).length/r.length:0};});
+ const worst=per.reduce((a,b)=>(b.n<6||b.acc<a.acc||a.n>=6&&b.n<a.n)&&!(a.n<6&&b.n>=6)?b:a,per[0]);
+ return{les,passes,newc,per,newAcc:worst.acc,newN:worst.n,newOk:per.every(x=>x.n>=6&&x.acc>=.8),fam:L.kochFam&&L.kochFam[les]||0,done:!!L.kochDone[les]};}
+const kochVerifiedCount=()=>Object.keys(L.kochDone||{}).length;
 function vKoch(){const id=newRun();let text="",checked=false,assisted=false;
  const draw=()=>{const k=kochState();const twoPass=k.passes.length>=2;
  h(`<h2>Koch Course</h2><p class="sub">One new sound per lesson, always at full character speed. Copy 5-letter groups. A lesson is complete after <b>two runs at 90% or better, at least 10 minutes apart</b>, with the newest character right at least 80% of the time. One lucky run isn't enough, and that's on purpose.</p>
 <div class="hero"><div style="flex:1;min-width:240px"><div class="cap">LESSON ${k.les} OF 40</div><div style="font:var(--t-title);margin:4px 0">New sound: <span class="mono">${esc(k.newc.split("").join(" "))}</span></div>
  <div class="cap">Characters: <span class="mono">${esc(kochSet())}</span></div>
- <div class="row" style="margin-top:8px"><span class="pill ${k.passes.length?"g":""}">Pass 1 ${k.passes[0]?"✓":"—"}</span><span class="pill ${twoPass?"g":""}">Pass 2 ${twoPass?"✓":"—"}</span><span class="pill ${k.newN>=6&&k.newAcc>=.8?"g":""}">Newest: ${k.newN?Math.round(k.newAcc*100)+"% of "+k.newN:"no data"}</span>${S.koch<=S.kochVerified?'<span class="pill g">Verified</span>':'<span class="pill">Practising</span>'}</div></div>
+ <div class="row" style="margin-top:8px"><span class="pill ${k.passes.length?"g":""}">Pass 1 ${k.passes[0]?"✓":"—"}</span><span class="pill ${twoPass?"g":""}">Pass 2 ${twoPass?"✓":"—"}</span>${k.per.map(x=>`<span class="pill ${x.n>=6&&x.acc>=.8?"g":""}">${esc(x.c)}: ${x.n?Math.round(x.acc*100)+"% of "+x.n:"no data"}</span>`).join("")}${k.done?'<span class="pill g">Verified</span>':'<span class="pill">Practising</span>'}</div></div>
  <div style="display:flex;flex-direction:column;gap:8px"><button id="kLearn">${k.fam>=10?"Hear the new sound again":"Learn the new sound first"}</button><button class="primary big" id="kGo">Start run</button></div></div>
 <div class="row" style="margin-top:12px"><span class="cap">Groups</span>${seg("kG",[["10","10"],["15","15"],["25","25"]],String(S.kochGroups),"Groups")}<span class="spacer"></span><button class="ghost" id="kPrev" ${k.les<=1?"disabled":""}>Previous lesson</button><button class="ghost" id="kNext" ${k.les>=40?"disabled":""}>Skip ahead</button></div>
 <div class="box" id="kBox" style="display:none"><div class="cap" id="kHint"></div><textarea id="kIn" class="mono" rows="3" style="width:100%;font-size:19px;text-transform:uppercase" aria-label="Your copy" autocomplete="off" spellcheck="false"></textarea>
 <div class="row"><button class="primary" id="kChk">Check (Enter)</button><button id="kRep">Replay (assisted)</button></div><div class="res" id="kRes" aria-live="polite"></div></div>`);
  onSeg("kG",v=>{S.kochGroups=+v;save();});
- kLearn.onclick=learn;kGo.onclick=start;kChk.onclick=check;kRep.onclick=()=>{if(text){assisted=true;play(text);}};kIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};kPrev.onclick=()=>{S.koch--;save();draw();};kNext.onclick=async()=>{if(await ask("Skip ahead?","You'll move to the next lesson without passing this one. That's fine if you already know these sounds.","Skip ahead")){S.koch++;save();draw();}};};
- async function learn(){const k=kochState();const ch=k.les===1?["K","M"]:[KOCH[k.les]];kLearn.disabled=true;
-  for(let r=0;r<10&&id===runId;r++){const c=ch[r%ch.length];announce(c);kLearn.textContent=`Listening ${r+1}/10: ${c}`;await play(c+" "+c);if(r%3===2)speak(c);await sleep(500);}
+ kLearn.onclick=learn;kGo.onclick=start;kChk.onclick=check;kRep.onclick=()=>{if(text){assisted=true;play(text);}};kIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};kPrev.onclick=()=>{S.koch=Math.max(1,S.koch-1);save();go("koch");};kNext.onclick=async()=>{if(await ask("Skip ahead?","You'll move to the next lesson without passing this one. That's fine if you already know these sounds.","Skip ahead")){S.koch=Math.min(40,S.koch+1);save();go("koch");}};};
+ let learning=false;async function learn(){if(learning)return;learning=true;const k=kochState();const ch=k.les===1?["K","M"]:[KOCH[k.les]];kLearn.disabled=true;kGo.disabled=true;
+  try{for(let r=0;r<10&&id===runId;r++){const c=ch[r%ch.length];announce(c);kLearn.textContent=`Listening ${r+1}/10: ${c}`;if(!await play(c+" "+c))break;if(r%3===2)speak(c);await sleep(500);}}
+  finally{learning=false;if(id===runId&&document.body.contains(kLearn)){kLearn.disabled=false;kGo.disabled=false;}}
   if(id!==runId)return;L.kochFam=L.kochFam||{};L.kochFam[k.les]=10;persist();draw();toast("Now try a run");}
  async function start(){const k=kochState();const set=kochSet();const nw=k.les===1?"KM":KOCH[k.les];const g=[];
   for(let i=0;i<S.kochGroups;i++){let s="";for(let j=0;j<5;j++)s+=Math.random()<.3?rnd(nw):weighted(set);g.push(s);}
   text=g.join(" ");checked=false;assisted=false;kBox.style.display="";kIn.value="";kRes.innerHTML="";kHint.textContent="Listening… type as you go. Don't stop on a missed letter, just keep going.";kIn.focus();
   await play(text);if(id===runId&&!checked)kHint.textContent="Finished. Press Enter to check.";}
- function check(){if(!text||checked)return;checked=true;stopPlay();const r=score(text,kIn.value);const k=kochState();
-  if(!assisted)recordScore(r,"koch","rx",{first:true});
-  let msg=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> · ${r.sub} wrong · ${r.del} missed · ${r.ins} extra${assisted?" · <span class='mu'>replayed, so this run isn't counted</span>":""}`;
-  if(!assisted&&r.pct>=90){const p=L.kochPasses[k.les]=L.kochPasses[k.les]||[];const last=p[p.length-1];
-   if(!last||Date.now()-last>=10*60e3){p.push(Date.now());persist();}
-   const k2=kochState();if(p.length>=2&&k2.newN>=6&&k2.newAcc>=.8&&S.koch<40){S.kochVerified=Math.max(S.kochVerified,S.koch);S.koch++;save();confetti();msg+=` · <span class="ok">Lesson complete. Next new sound: ${esc(KOCH[S.koch])}</span>`;announce("Lesson complete");}
-   else if(p.length<2){msg+=` · <span class="ok">Pass ${p.length} recorded.</span> ${last&&Date.now()-last<10*60e3?"Passes need to be 10 minutes apart; try again later.":"Do one more run after a 10-minute break."}`;good();}
-   else msg+=` · The newest character needs ≥80% over at least 6 tries (now ${Math.round(k2.newAcc*100)}% of ${k2.newN}).`;}
+ function check(){if(!text||checked)return;if(playing)assisted=true;checked=true;stopPlay();const r=score(text,kIn.value);const k=kochState();const les=k.les;
+  if(!assisted)recordScore(r,"koch","rx",{first:true,lesson:les});
+  const shown=r.pass90?r.pct:Math.min(r.pct,89); // never display 90% for a run that didn't pass
+  let msg=`<b class="${r.pass90?"ok":"warn"}">${shown}%</b> · ${r.sub} wrong · ${r.del} missed · ${r.ins} extra${assisted?" · <span class='mu'>replayed, so this run isn't counted</span>":""}`;
+  let advanced=false;
+  if(!assisted&&r.pass90){const p=L.kochPasses[les]=L.kochPasses[les]||[];const last=p[p.length-1];const tooSoon=last&&Date.now()-last<10*60e3;
+   if(!tooSoon){p.push(Date.now());if(p.length>4)p.splice(0,p.length-4);persist();}
+   const k2=kochState();
+   if(p.length>=2&&k2.newOk){L.kochDone[les]=Date.now();S.kochVerified=kochVerifiedCount();persist();confetti();announce("Lesson complete");
+    if(les<40){S.koch=les+1;advanced=true;msg+=` · <span class="ok">Lesson ${les} complete. Next new sound: ${esc(KOCH[S.koch])}</span>`;}else msg+=` · <span class="ok">Course complete. You've learned all 41 characters.</span>`;save();}
+   else if(tooSoon){const m=Math.ceil((10*60e3-(Date.now()-last))/6e4);msg+=` · Good run. Pass ${p.length} is already recorded; the next one counts in ${m} min.`;good();}
+   else if(p.length<2){msg+=` · <span class="ok">Pass ${p.length} recorded.</span> Do one more run after a 10-minute break.`;good();}
+   else msg+=` · Each new sound needs ≥80% over at least 6 tries (${k2.per.map(x=>`${esc(x.c)} ${Math.round(x.acc*100)}% of ${x.n}`).join(", ")}).`;}
   else if(!assisted)msg+=" · 90% to pass. Missing letters is normal while you learn.";
-  kRes.innerHTML=msg+"<br>"+r.html+"<br>"+LEGEND;text="";}
+  const res=msg+"<br>"+r.html+"<br>"+LEGEND;text="";draw();kBox.style.display="";kHint.textContent=advanced?`Now on lesson ${S.koch}. Press Start run when you're ready.`:"";kRes.innerHTML=res;}
  draw();}
 
 // ================= Copy (test or live) =================
@@ -732,90 +773,90 @@ function vCopy(){const id=newRun();let text="",checked=false,assisted=false,live
  async function start(){text=gen();checked=false;assisted=false;cIn.value="";cRes.textContent="";cIn.focus();
   if(live==="live"){cRes.textContent="Live copy: keep typing, never go back.";await play(text,{spacing:S.spacing});}else await play(text);
   if(id===runId&&!checked)cRes.textContent="Done. Press Enter to check.";}
- function check(){if(!text||checked)return;checked=true;stopPlay();const r=score(text,cIn.value);if(!assisted)recordScore(r,live==="live"?"live":"copy","rx",{first:true});
+ function check(){if(!text||checked)return;if(playing)assisted=true;checked=true;stopPlay();const r=score(text,cIn.value);if(!assisted)recordScore(r,live==="live"?"live":"copy","rx",{first:true});
   const rec=r.errors?Math.round(100*r.recovered/r.errors):100;
   cRes.innerHTML=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> · character error rate ${(r.cer*100).toFixed(1)}%${live==="live"?` · recovered after ${rec}% of misses`:""}${assisted?" · practice (not counted)":""}<br>${r.html}<br>${LEGEND}`;r.pct>=90?good():null;}
  cGo.onclick=start;cChk.onclick=check;cRep.onclick=()=>{if(text){assisted=true;play(text);}};cShow.onclick=()=>{if(!text)return;assisted=true;cRes.innerHTML=`<span class="mono">${esc(text)}</span>`;};
  cIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};}
 
 // ================= Echo (blind) =================
-function vEcho(){const id=newRun();let target="",typed="",waiting=false,show=false,okN=0,tries=0,stk=0,timer=null,lastWrong=null;
+function vEcho(){const id=newRun();let target="",typed="",waiting=false,show=false,okN=0,tries=0,stk=0,timer=null,lastWrong=null,rn=0,assist=false,lastR=null;
  h(`<h2>Echo</h2><p class="sub">Hear it, then key it back on your paddle without seeing it. That joins listening and sending into one skill. Pause about a second when you're done, or press Enter.</p>
 <div class="row">${selSet("eSet",S.echoMode||"koch",[["calls","Callsigns"],["words","Words"],["ham","Ham words"]])}<span class="cap">Length</span>${seg("eLen",[["1","1"],["2","2"],["3","3"],["5","5"]],String(S.echoLen||1),"Length")}<span class="spacer"></span><label class="cap"><input type="checkbox" id="eShow"> Show the answer first (practice)</label></div>
 <div class="box"><div class="stage"><div class="huge" id="eT" aria-live="polite">?</div><div class="mono mu" id="eLive" style="min-height:22px"></div><div class="decoded" id="decoded" aria-label="What you keyed"></div><div class="res" id="eRes">Press Start.</div><div class="row" id="eWhy" style="justify-content:center"></div></div>
 <div class="row" style="justify-content:center"><button class="primary big" id="eGo">Start</button><button id="eRep">Replay (R)</button><button id="eSkip">Skip (N)</button></div></div>
 <p class="cap">Streak <b id="eStk">0</b> · Accuracy <b id="eAcc">—</b></p>`);
  eSet.onchange=()=>{S.echoMode=eSet.value;save();};onSeg("eLen",v=>{S.echoLen=+v;save();});eShow.onchange=()=>show=eShow.checked;
- async function next(){if(id!==runId)return;clearTimeout(timer);typed="";decoded.textContent="";eWhy.innerHTML="";eLive.textContent="";
+ async function next(){if(id!==runId)return;clearTimeout(timer);const my=++rn;typed="";decoded.textContent="";eWhy.innerHTML="";eLive.textContent="";
   const m=eSet.value;if(["calls","words","ham"].includes(m))target=group(m);else{const set=setOf(m);target="";for(let i=0;i<(S.echoLen||1);i++)target+=weighted(set);}
-  eT.textContent=show?target:"?";eT.className="huge";eRes.textContent="Listen…";waiting=false;await play(target);if(id!==runId)return;waiting=true;eRes.textContent="Your turn: key it back.";}
- function check(){if(!waiting)return;waiting=false;clearTimeout(timer);tries++;const r=score(target,typed);const ok=r.pct===100;eT.textContent=target;eT.className="huge "+(ok?"ok":"bad");
-  if(ok){okN++;stk++;good();if(!show&&target.length===1)trial({mode:"echo",dir:"tx",ch:target,ok:true,first:true});eRes.innerHTML=`<span class="ok">Correct.</span>`;setTimeout(()=>{if(id===runId)next();},800);}
+  assist=show;eT.textContent=show?target:"?";eT.className="huge";eRes.textContent="Listen…";waiting=false;await play(target);if(id!==runId||my!==rn)return;waiting=true;eRes.textContent="Your turn: key it back.";}
+ function check(){if(!waiting||id!==runId)return;waiting=false;clearTimeout(timer);tries++;const r=score(target,typed);lastR=r;const my=rn;const ok=r.pct===100;eT.textContent=target;eT.className="huge "+(ok?"ok":"bad");
+  if(ok){okN++;stk++;good();if(!assist)recordScore(r,"echo","tx",{first:true});eRes.innerHTML=`<span class="ok">Correct.</span>`;setTimeout(()=>{if(id===runId&&my===rn)next();},800);}
   else{stk=0;badS();eRes.innerHTML=`You keyed <span class="mono">${esc(typed.trim()||"nothing")}</span>. Was it the sound, or your fingers?`;
    lastWrong={target,typed};eWhy.innerHTML=`<button id="wH">I heard it wrong</button><button id="wK">I knew it, mis-keyed it</button><button class="ghost" id="wA">Hear it again</button>`;
-   wH.onclick=()=>{if(!show)for(const c of target.replace(/ /g,""))trial({mode:"echo",dir:"rx",ch:c,ok:false,got:typed.trim()[0]||""});next();};
-   wK.onclick=()=>{if(!show)for(const c of target.replace(/ /g,""))trial({mode:"echo",dir:"tx",ch:c,ok:false});next();};
-   wA.onclick=async()=>{eWhy.innerHTML="";typed="";decoded.textContent="";await play(target);waiting=true;eRes.textContent="Your turn.";};}
+   wH.onclick=()=>{if(!assist)recordScore(r,"echo","rx",{first:true});next();}; // only the letters that were actually wrong
+   wK.onclick=()=>{if(!assist)recordScore(r,"echo","tx",{first:true});next();};
+   wA.onclick=async()=>{assist=true;eWhy.innerHTML="";typed="";decoded.textContent="";const my=rn;await play(target);if(id!==runId||my!==rn)return;waiting=true;eRes.textContent="Your turn (practice, not counted).";};}
   eStk.textContent=stk;eAcc.textContent=Math.round(100*okN/tries)+"%";}
  onElement=e=>{eLive.textContent=liveCode(e);clearTimeout(timer);};
  onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;eLive.textContent="";clearTimeout(timer);const need=target.replace(/ /g,"").length;
   timer=setTimeout(check,typed.replace(/ /g,"").length>=need?400:Math.max(1500,10*unit()*1000*3));};
  onWord=()=>{if(waiting&&typed&&!typed.endsWith(" ")){typed+=" ";decoded.textContent=typed;}};
- eGo.onclick=next;eRep.onclick=()=>{if(target)play(target);};eSkip.onclick=next;
+ eGo.onclick=next;eRep.onclick=()=>{if(target){assist=true;play(target);}};eSkip.onclick=next;
  view.onKey=e=>{if(e.code==="KeyR"){eRep.click();return true;}if(e.code==="KeyN"){next();return true;}if(e.code==="Enter"){check();return true;}return false;};}
 
 // ================= Sending (fading feedback) =================
-function vSend(){const id=newRun();let lines=[],idx=0,typed="",good3=0;let hints=!S.fadeFb;
+function vSend(){const id=newRun();let lines=[],idx=0,typed="",good3=0,checked=false,chkT=0,nextT=0;let hints=true;
  h(`<h2>Sending</h2><p class="sub">Key each line on your paddle. Live decoding helps at first, then fades out after three good lines so you learn to trust your hand. You always get a score at the end of each line.</p>
 <div class="row">${selSet("sSet",S.sendMode||"koch",[["words","Words"],["ham","Ham words"],["calls","Callsigns"],["phrases","QSO phrases"]])}<button id="sNew">New text</button><button id="sHear">Hear it</button><span class="spacer"></span><label class="cap"><input type="checkbox" id="sFade" ${S.fadeFb?"checked":""}> Fade live feedback</label></div>
 <div class="box"><div class="cap">Send this</div><div class="huge mono" id="sT" style="font-size:40px"></div><div class="mono mu" id="sLive" style="min-height:22px"></div><div class="decoded" id="decoded"></div><div class="res" id="sRes" aria-live="polite">Press Enter when a line is done.</div></div>`);
  sSet.onchange=()=>{S.sendMode=sSet.value;save();gen();};sFade.onchange=()=>{S.fadeFb=sFade.checked;save();hints=true;good3=0;};
  function gen(){lines=[];const m=sSet.value;for(let i=0;i<8;i++){const g=[];for(let j=0;j<(["phrases"].includes(m)?1:4);j++){if(["words","ham","calls","phrases"].includes(m))g.push(group(m));else{const set=setOf(m);let s="";for(let k=0;k<4;k++)s+=weighted(set,"tx");g.push(s);}}lines.push(g.join(" "));}idx=0;show();}
- function show(){sT.textContent=lines[idx];typed="";decoded.textContent="";decoded.style.visibility=hints||!S.fadeFb?"visible":"hidden";}
- function check(){if(!typed.trim())return;const r=score(lines[idx],typed);decoded.style.visibility="visible";recordScore(r,"send","tx",{first:true});
-  sRes.innerHTML=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> ${r.html}`;if(r.pct>=90){good();good3++;if(S.fadeFb&&good3>=3&&hints){hints=false;toast("Live decoding hidden. Trust your hand.");}}else{badS();good3=0;if(!hints){hints=true;}}
-  setTimeout(()=>{if(id!==runId)return;idx=(idx+1)%lines.length;if(!idx)gen();else show();},1800);}
+ function show(){checked=false;clearTimeout(chkT);clearTimeout(nextT);sT.textContent=lines[idx];typed="";decoded.textContent="";decoded.style.visibility=hints||!S.fadeFb?"visible":"hidden";}
+ function check(){if(id!==runId||checked||!typed.trim())return;checked=true;clearTimeout(chkT);const r=score(lines[idx],typed);decoded.style.visibility="visible";recordScore(r,"send","tx",{first:true});
+  sRes.innerHTML=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> ${r.html}`;if(r.pass90){good();good3++;if(S.fadeFb&&good3>=3&&hints){hints=false;toast("Live decoding hidden. Trust your hand.");}}else{badS();good3=0;if(!hints){hints=true;}}
+  nextT=setTimeout(()=>{if(id!==runId)return;idx=(idx+1)%lines.length;if(!idx)gen();else show();},1800);}
  onElement=e=>{if(hints||!S.fadeFb)sLive.textContent=liveCode(e);};
- onChar=ch=>{typed+=ch;decoded.textContent=typed;sLive.textContent="";if(typed.replace(/ /g,"").length>=lines[idx].replace(/ /g,"").length)setTimeout(check,350);};
- onWord=()=>{if(typed&&!typed.endsWith(" ")){typed+=" ";decoded.textContent=typed;}};
+ onChar=ch=>{if(checked)return;typed+=ch;decoded.textContent=typed;sLive.textContent="";clearTimeout(chkT);if(typed.replace(/ /g,"").length>=lines[idx].replace(/ /g,"").length)chkT=setTimeout(check,350);};
+ onWord=()=>{if(!checked&&typed&&!typed.endsWith(" ")){typed+=" ";decoded.textContent=typed;}};
  sNew.onclick=gen;sHear.onclick=()=>play(lines[idx]);view.onKey=e=>{if(e.code==="Enter"){check();return true;}return false;};gen();}
 
 // ================= Timing Coach =================
-function vFollow(){const id=newRun();let target="",hist=[];
+function vFollow(){const id=newRun();let target="",nextT=0;
  h(`<h2>Timing Coach</h2><p class="sub">Key the character shown. You'll see your marks under the ideal ones at ${S.wpm} WPM, with plain advice. Most useful on a straight key or bug; an iambic keyer times the dits and dahs for you, so it coaches your spacing instead.</p>
 <div class="row">${selSet("fSet",S.followSet||"koch")}<button id="fHear">Hear it</button><button id="fNext">Next</button></div>
 <div class="box"><div class="huge" id="fT"></div><canvas id="fCv" style="width:100%" aria-label="Timing chart"></canvas><div class="res" id="fRes" aria-live="polite">Key it.</div></div>
 <div class="cols"><div class="box flat" style="margin:0"><div class="metric"><b id="fDah">—</b><span>dah : dit ratio (ideal 3.0)</span></div></div><div class="box flat" style="margin:0"><div class="metric"><b id="fGap">—</b><span>gap inside letters (ideal 1.0 unit)</span></div></div><div class="box flat" style="margin:0"><div class="metric"><b id="fCg">—</b><span>gap between letters (ideal 3.0)</span></div></div></div>`);
  fSet.onchange=()=>{S.followSet=fSet.value;save();next();};
- function next(){target=weighted(setOf(fSet.value),"tx");fT.textContent=target;draw(null);fRes.textContent="Key it.";}
+ function next(){clearTimeout(nextT);target=weighted(setOf(fSet.value),"tx");fT.textContent=target;draw(null);fRes.textContent=S.keyType==="keyboard"?"Timing needs a paddle or key. Settings > Key > Key type.":"Key it.";}
  function draw(m){const W=Math.max(320,fCv.clientWidth||640),H=150,c=hidpi(fCv,W,H);c.clearRect(0,0,W,H);const u=unit(),code=MORSE[target]||"";const tot=(code.length*4+2)*u,sc=(W-40)/Math.max(tot,(m||[]).reduce((a,e)=>a+e.dur+e.gap,0)+u);
   c.fillStyle=cssv("--tx3")||"#888";c.font="12px system-ui";c.fillText("Ideal",20,16);c.fillStyle=cssv("--ok")||"#30d158";let x=20;for(const s of code){const w=(s==="."?u:3*u)*sc;c.beginPath();c.roundRect(x,24,w,30,6);c.fill();x+=w+u*sc;}
   if(m){c.fillStyle=cssv("--tx3")||"#888";c.fillText("You",20,86);c.fillStyle=cssv("--accent")||"#0a84ff";x=20;m.forEach((e,i)=>{if(i)x+=e.gap*sc;const w=e.dur*sc;c.beginPath();c.roundRect(x,94,Math.max(2,w),30,6);c.fill();x+=w;});}}
- onChar=(ch,code,m)=>{if(!target)return;draw(m);const u=unit();const ok=ch===target;const tips=[];
+ onChar=(ch,code,m)=>{if(!target||!m||!m.length)return;fDah.textContent=fGap.textContent=fCg.textContent="—";draw(m);const u=unit();const ok=ch===target;const tips=[];
   const dits=m.filter(e=>e.type===".").map(e=>e.dur),dahs=m.filter(e=>e.type==="-").map(e=>e.dur),gaps=m.slice(1).map(e=>e.gap/u);const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
-  if(S.keyType==="straight"||S.keyType==="bug"){if(dits.length&&dahs.length){const ratio=avg(dahs)/avg(dits);hist.push({ratio});fDah.textContent=ratio.toFixed(1);if(ratio<2.5)tips.push("Your dahs are short. Hold them about three times as long as a dit.");else if(ratio>3.6)tips.push("Your dahs are long. Aim for three dits' length.");}}
+  if(S.keyType==="straight"||S.keyType==="bug"){if(dits.length&&dahs.length){const ratio=avg(dahs)/avg(dits);fDah.textContent=ratio.toFixed(1);if(ratio<2.5)tips.push("Your dahs are short. Hold them about three times as long as a dit.");else if(ratio>3.6)tips.push("Your dahs are long. Aim for three dits' length.");}}
   if(gaps.length){const g=avg(gaps);fGap.textContent=g.toFixed(1);if(g>1.8)tips.push("You're pausing inside the letter. Make it one smooth sound.");}
-  if(m[0]&&m[0].cg){const cg=m[0].cg/u;fCg.textContent=cg.toFixed(1);if(cg<2.2)tips.push("Letters are running together. Leave a little more space between them.");}
+  if(m[0]&&m[0].cg){const cg=m[0].cg/u;fCg.textContent=cg.toFixed(1);if(cg<2.5)tips.push("Letters are running together. Leave a little more space between them.");}
   trial({mode:"timing",dir:"tx",ch:target,ok,got:ok?"":ch,first:true});
   fRes.innerHTML=`${ok?'<span class="ok">Correct letter.</span>':`<span class="bad">That decoded as ${esc(ch)}.</span>`} ${tips.length?tips.join(" "):'<span class="ok">Timing looks good.</span>'}`;ok?good():badS();
-  if(ok&&!tips.length)setTimeout(()=>{if(id===runId)next();},1300);};
+  if(ok&&!tips.length)nextT=setTimeout(()=>{if(id===runId)next();},1300);};
  fHear.onclick=()=>play(target);fNext.onclick=next;next();}
 
 // ================= Card game =================
-function vListen(){const id=newRun();let ans="",opts=[],sc=0,over=true,locked=false,lives=3,mode=S.cardMode||"practice";
+function vListen(){const id=newRun();let ans="",opts=[],sc=0,over=true,locked=false,lives=3,mode=S.cardMode||"practice",gen_=0,fbT=0;
  h(`<h2>Card Game</h2><p class="sub">Hear a sound and pick the matching card. The wrong cards are the ones you most often confuse with it. <b>Practice</b> never ends; <b>Arcade</b> gives you three lives. Games are just for fun and don't change your lesson schedule.</p>
 <div class="row">${seg("lMode",[["practice","Practice"],["arcade","Arcade"]],mode,"Game mode")}${selSet("lSet",S.cardSet||"koch")}<span class="spacer"></span><span class="cap">Score <b id="lSc">0</b> · Best <b id="lHi">${L.hi.listen||0}</b> <span id="lLv"></span></span></div>
 <div class="cards" id="lCards" role="group" aria-label="Answer cards"></div><div class="row" style="justify-content:center"><button class="primary big" id="lGo">Start</button><button id="lRep">Replay (R)</button></div><div class="res" id="lRes" style="text-align:center">Click a card, press 1–4, or key the letter.</div>`);
  onSeg("lMode",v=>{mode=v;S.cardMode=v;save();});lSet.onchange=()=>{S.cardSet=lSet.value;save();};
- async function round(){if(id!==runId||over)return;locked=false;const set=setOf(lSet.value);ans=weighted(set);const pool=new Set([ans,...confusers(ans,set,3)]);let g=0;while(pool.size<Math.min(4,set.length)&&g++<99)pool.add(rnd(set));
+ async function round(g_=gen_){if(id!==runId||over||g_!==gen_)return;locked=false;const set=setOf(lSet.value);ans=weighted(set);const pool=new Set([ans,...confusers(ans,set,3)]);let g=0;while(pool.size<Math.min(4,set.length)&&g++<99)pool.add(rnd(set));
   opts=[...pool].sort(()=>Math.random()-.5);lCards.innerHTML=opts.map((c,i)=>`<button class="card" data-i="${i}" aria-label="Card ${i+1}: ${esc(c)}">${esc(c)}<small>${i+1}</small></button>`).join("");lCards.querySelectorAll(".card").forEach(x=>x.onclick=()=>pick(+x.dataset.i));await play(ans);}
  function pick(i){if(over||locked||!ans||i<0||i>=opts.length)return;locked=true;const el=lCards.children[i],ok=opts[i]===ans;trial({mode:"cards",dir:"rx",ch:ans,ok,got:opts[i],game:true});
-  if(ok){el.classList.add("ok");sc++;lSc.textContent=sc;good();setTimeout(round,600);}
+  const g_=gen_;if(ok){el.classList.add("ok");sc++;lSc.textContent=sc;good();fbT=setTimeout(()=>round(g_),600);}
   else{el.classList.add("bad");lCards.children[opts.indexOf(ans)].classList.add("ok");badS();
    if(mode==="arcade"){lives--;lLv.textContent="· "+"♥".repeat(lives);if(lives<=0)return end();}
-   setTimeout(async()=>{if(id!==runId)return;lRes.textContent=`That was ${ans}. Listen:`;await play(ans);lRes.textContent="";round();},900);}}
- function end(){over=true;if(sc>(L.hi.listen||0)){L.hi.listen=sc;persist();toast("New best: "+sc);}lHi.textContent=L.hi.listen||0;lGo.textContent="Play again";lRes.innerHTML=`Game over · score ${sc}`;}
- lGo.onclick=()=>{sc=0;lives=3;over=false;lSc.textContent=0;lLv.textContent=mode==="arcade"?"· ♥♥♥":"";lGo.textContent="Restart";lRes.textContent="";round();};lRep.onclick=()=>{if(ans&&!over)play(ans);};
+   fbT=setTimeout(async()=>{if(id!==runId||g_!==gen_||over)return;lRes.textContent=`That was ${ans}. Listen:`;await play(ans);if(g_!==gen_||over)return;lRes.textContent="";round(g_);},900);}}
+ function end(){over=true;gen_++;clearTimeout(fbT);stopPlay();if(sc>(L.hi.listen||0)){L.hi.listen=sc;persist();toast("New best: "+sc);}lHi.textContent=L.hi.listen||0;lGo.textContent="Play again";lRes.innerHTML=`Game over · score ${sc}`;}
+ lGo.onclick=()=>{gen_++;clearTimeout(fbT);sc=0;lives=3;over=false;lSc.textContent=0;lLv.textContent=mode==="arcade"?"· ♥♥♥":"";lGo.textContent="Restart";lRes.textContent="";round();};lRep.onclick=()=>{if(ans&&!over)play(ans);};
  onChar=ch=>{const i=opts.indexOf(ch);if(i>=0)pick(i);};
  view.onKey=e=>{const m=e.code.match(/^Digit([1-4])$/);if(m){pick(+m[1]-1);return true;}if(e.code==="KeyR"){lRep.click();return true;}return false;};view.onEsc=()=>{if(!over)end();};}
 
@@ -825,7 +866,7 @@ function vTetris(){const id=newRun();
 <div class="row">${selSet("tSet",S.tetSet||"koch")}${seg("tDif",[["1","Easy"],["2","Normal"],["3","Hard"]],String(S.tetDif||1),"Difficulty")}<label class="cap"><input type="checkbox" id="tHint"> Show code hints</label><span class="spacer"></span><span class="cap">Score <b id="tSc">0</b> · Best <b id="tHi">${L.hi.tetris||0}</b></span><button class="primary" id="tGo">Start</button></div>
 <div class="box" style="padding:10px"><canvas id="tCv" style="width:100%;display:block;border-radius:12px" aria-label="Game board"></canvas></div><div class="mono mu" id="tLive"></div>`);
  tSet.onchange=()=>{S.tetSet=tSet.value;save();};onSeg("tDif",v=>{S.tetDif=+v;save();});
- const W=640,H=440,COLS=8,CW=W/COLS,RH=44,ROWS=10;const c=hidpi(tCv,W,H);let pieces=[],stack=[],sc=0,run=false,last=0,spawnT=0,raf=0;
+ const W=640,H=440,COLS=8,CW=W/COLS,RH=44,ROWS=10;const c=hidpi(tCv,W,H);let pieces=[],stack=[],sc=0,run=false,last=0,spawnT=0,raf=0,startSeq=0;
  const reset=()=>{pieces=[];stack=Array.from({length:COLS},()=>[]);sc=0;tSc.textContent=0;spawnT=0;};
  function frame(t){if(!run||id!==runId)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;const sp=S.tetDif||1;const v=14+sp*9+sc*.5;spawnT-=dt;
   if(spawnT<=0){pieces.push({ch:weighted(setOf(tSet.value)),col:Math.floor(Math.random()*COLS),y:-RH});spawnT=Math.max(1.3,5.4-sp-sc*.04);}
@@ -835,13 +876,13 @@ function vTetris(){const id=newRun();
   const box=(ch,x,y,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x+4,y+4,CW-8,RH-8,10);c.fill();c.fillStyle="#fff";c.font=`700 24px ${font}`;c.textAlign="center";c.textBaseline="middle";c.fillText(ch,x+CW/2,y+RH/2+(tHint.checked?-5:1));if(tHint.checked){c.font=`11px ${font}`;c.fillText(codeStr(ch),x+CW/2,y+RH-11);}};
   stack.forEach((s,i)=>s.forEach((ch,j)=>box(ch,i*CW,H-RH*(j+1),"rgba(255,69,58,.7)")));pieces.forEach(p=>box(p.ch,p.col*CW,p.y,cssv("--accent")||"#0a84ff"));}
  function overlay(t){draw();c.fillStyle="rgba(0,0,0,.55)";c.fillRect(0,H/2-44,W,88);c.fillStyle="#fff";c.font="700 40px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(t,W/2,H/2);}
- function end(){run=false;cancelAnimationFrame(raf);if(sc>(L.hi.tetris||0)){L.hi.tetris=sc;persist();toast("New best: "+sc);}tHi.textContent=L.hi.tetris||0;badS();overlay("Game over · "+sc);tGo.textContent="Play again";}
+ function end(){run=false;startSeq++;cancelAnimationFrame(raf);raf=0;if(sc>(L.hi.tetris||0)){L.hi.tetris=sc;persist();toast("New best: "+sc);}tHi.textContent=L.hi.tetris||0;badS();overlay("Game over · "+sc);tGo.textContent="Play again";}
  onElement=e=>tLive.textContent=liveCode(e);
  onChar=ch=>{tLive.textContent="";if(!run)return;let best=null;for(const p of pieces)if(p.ch===ch&&(!best||p.y>best.y))best=p;
-  if(best){pieces.splice(pieces.indexOf(best),1);sc++;}else{const col=stack.findIndex(s=>s.length&&s[s.length-1]===ch);if(col>=0){stack[col].pop();sc++;}else earcon("bad");}
-  trial({mode:"tetris",dir:"tx",ch,ok:true,game:true});tSc.textContent=sc;};
- tGo.onclick=async()=>{reset();run=false;cancelAnimationFrame(raf);tGo.textContent="Restart";for(const n of["3","2","1"]){if(id!==runId)return;overlay(n);earcon("tick");await sleep(800);}run=true;last=performance.now();raf=requestAnimationFrame(frame);};
- view.onEsc=()=>{if(run)end();};reset();overlay("Press Start");}
+  let hit=false;if(best){pieces.splice(pieces.indexOf(best),1);sc++;hit=true;}else{const col=stack.findIndex(s=>s.length&&s[s.length-1]===ch);if(col>=0){stack[col].pop();sc++;hit=true;}else earcon("bad");}
+  trial({mode:"tetris",dir:"tx",ch,ok:hit,game:true});tSc.textContent=sc;};
+ tGo.onclick=async()=>{const my=++startSeq;reset();run=false;cancelAnimationFrame(raf);raf=0;tGo.textContent="Restart";for(const n of["3","2","1"]){if(id!==runId||my!==startSeq)return;overlay(n);earcon("tick");await sleep(800);}if(id!==runId||my!==startSeq)return;run=true;last=performance.now();raf=requestAnimationFrame(frame);};
+ view.onEsc=()=>{if(run)end();else if(startSeq){startSeq++;overlay("Press Start");}};reset();overlay("Press Start");}
 
 // ================= Free keying =================
 function vFree(){newRun();h(`<h2>Free Keying</h2><p class="sub">Key anything; it's decoded as you go. Or type text and press Play to hear it.</p>
@@ -860,25 +901,28 @@ ${grp.map(([t,s])=>`<h3>${t}</h3><div class="grid">${[...s].map(c=>`<button clas
 
 // ================= Progress =================
 function vStats(){newRun();const set=[...new Set([...KOCH,...LETTERS,...DIGITS])].filter(c=>L.rx[c]||L.tx[c]);const now_=Date.now();
- const recent=L.trials.filter(t=>!t.game&&!t.assisted&&t.dir==="rx"&&now_-t.t<7*864e5);const acc7=recent.length?Math.round(100*recent.filter(t=>t.ok).length/recent.length):null;
+ const recent=L.trials.filter(t=>!t.game&&!t.assisted&&t.first!==false&&t.dir==="rx"&&t.ch&&t.ch.length===1&&now_-t.t<7*864e5);/* letters only; head-copy words are tracked separately */const acc7=recent.length?Math.round(100*recent.filter(t=>t.ok).length/recent.length):null;
  const med=medianLat();const days=[];for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(L.days[dayKey(d.getTime())]||0);}
  const ci=L.callId,cTot=ci.hit+ci.miss;const tc=topConfusions(8);
  h(`<h2>Progress</h2><p class="sub">Only real, first attempts count here. Games, replays and revealed answers are left out so these numbers mean something.</p>
 <div class="cols"><div class="box" style="margin:0"><div class="metric"><b>${streak()}</b><span>day streak</span></div></div><div class="box" style="margin:0"><div class="metric"><b>${acc7==null?"—":acc7+"%"}</b><span>receiving accuracy, last 7 days</span></div></div>
-<div class="box" style="margin:0"><div class="metric"><b>${med?med+" ms":"—"}</b><span>median recognition time</span></div></div><div class="box" style="margin:0"><div class="metric"><b>${S.kochVerified}/40</b><span>Koch lessons verified · on lesson ${S.koch}</span></div></div></div>
+<div class="box" style="margin:0"><div class="metric"><b>${med?med+" ms":"—"}</b><span>median recognition time</span></div></div><div class="box" style="margin:0"><div class="metric"><b>${kochVerifiedCount()}/40</b><span>Koch lessons verified · on lesson ${S.koch}</span></div></div></div>
 <h3>Last 4 weeks</h3><div class="days" aria-label="Practice days">${days.map(n=>`<i class="${n?"on":""}" title="${n} attempts"></i>`).join("")}</div>
 <h3>Characters</h3>${set.length?`<div class="list"><table style="width:100%"><thead><tr><th>Char</th><th>Receive</th><th>Send</th><th>Speed</th><th>Next review</th></tr></thead><tbody>${set.sort((a,b)=>((L.rx[a]||{}).ema||0)-((L.rx[b]||{}).ema||0)).map(c=>{const r=L.rx[c]||{},t=L.tx[c]||{};
-  const due=r.due?(r.due<=now_?'<span class="warn">due now</span>':Math.max(1,Math.round((r.due-now_)/864e5))+" d"):"—";return `<tr><td class="mono"><b>${esc(c)}</b></td><td>${r.n?Math.round(r.ema*100)+"% <span class='mu'>("+r.n+")</span>":"—"}</td><td>${t.n?Math.round(t.ema*100)+"% <span class='mu'>("+t.n+")</span>":"—"}</td><td>${r.lat?r.lat+" ms":"—"}</td><td>${due}</td></tr>`;}).join("")}</tbody></table></div>`:empty("stats","No data yet","Do a few minutes of Instant Recognition or a Koch run and your results appear here.","Start today's practice","home")}
+  const due=r.due?fmtDue(r.due):"—";return `<tr><td class="mono"><b>${esc(c)}</b></td><td>${r.n?Math.round(r.ema*100)+"% <span class='mu'>("+r.n+")</span>":"—"}</td><td>${t.n?Math.round(t.ema*100)+"% <span class='mu'>("+t.n+")</span>":"—"}</td><td>${r.lat?r.lat+" ms":"—"}</td><td>${due}</td></tr>`;}).join("")}</tbody></table></div>`:empty("stats","No data yet","Do a few minutes of Instant Recognition or a Koch run and your results appear here.","Start today's practice","home")}
 <h3>Most confused</h3>${tc.length?`<p>${tc.map(([a,b,n])=>`<span class="pill">${esc(a)} → ${esc(b)} ×${n}</span>`).join(" ")}</p><button id="pDrill">Drill these pairs</button>`:'<p class="cap">No confusions recorded yet.</p>'}
 <h3>Callsign recognition</h3><p class="cap">${cTot?`Picked out your call ${ci.hit} of ${cTot} times · false alarms ${ci.fa}`:"Not tried yet."}</p>
 <h3>Benchmarks</h3>${L.bench.length?`<p>${L.bench.slice(-8).map(b=>`<span class="pill">${b.date}: ${b.acc}% · ${b.median} ms</span>`).join(" ")}</p>`:'<p class="cap">No benchmark yet.</p>'}<button id="pBench">Take a benchmark</button>
 <h3>High scores</h3><p class="cap">Card game ${L.hi.listen||0} · Falling letters ${L.hi.tetris||0} · Best word span ${L.spanBest||0}</p>
 <h3>Your data</h3><div class="row"><button id="pExp">Export backup</button><button id="pImp">Import backup</button><button class="danger" id="pRst">Reset progress</button><input type="file" id="pFile" accept=".json" hidden></div>`);
  const d=document.getElementById("pDrill");if(d)d.onclick=()=>{S.icrSet="contrast";save();go("icr");};pBench.onclick=()=>{S._bench=true;go("icr");};
- pExp.onclick=()=>{const b=new Blob([JSON.stringify({app:"CW Trainer",v:3,settings:S,learn:L},null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`cw-trainer-backup-${dayKey()}.json`;a.click();toast("Backup saved");};
+ pExp.onclick=()=>{flushL();const b=new Blob([JSON.stringify({app:"CW Trainer",v:3,settings:S,learn:L,qsolog:readQsoLog()},null,1)],{type:"application/json"});download(b,`cw-trainer-backup-${dayKey()}.json`);toast("Backup saved");};
  pImp.onclick=()=>pFile.click();pFile.onchange=async()=>{try{const j=JSON.parse(await pFile.files[0].text());if(!j.learn)throw 0;if(!await ask("Import backup?","This replaces your current progress and settings with the backup.","Import",true))return;
-  L=Object.assign({},LDEF,j.learn);S=Object.assign({},DEF,j.settings||{});localStorage.setItem("cwt.learn",JSON.stringify(L));save();applyTheme();toast("Backup imported");go("stats");}catch(e){ask("Couldn't import","That file isn't a CW Trainer backup.","OK",false,null);}};
- pRst.onclick=async()=>{if(await ask("Reset all progress?","This clears your history, schedule, streak and high scores. Settings are kept. Export a backup first if you might want it back.","Reset",true)){L=JSON.parse(JSON.stringify(LDEF));localStorage.setItem("cwt.learn",JSON.stringify(L));toast("Progress reset");go("stats");}};}
+  const nl=normL(j.learn),ns=Object.assign(JSON.parse(JSON.stringify(DEF)),j.settings&&typeof j.settings==="object"?j.settings:{});
+  if(!ns.bind||typeof ns.bind!=="object")ns.bind=JSON.parse(JSON.stringify(DEF.bind));for(const k in DEF.bind)if(!Array.isArray(ns.bind[k]))ns.bind[k]=[...DEF.bind[k]];
+  for(const[k,lo,hi]of[["wpm",5,50],["eff",5,50],["tone",300,1500],["vol",0,1],["koch",1,40]])if(typeof ns[k]!=="number"||!(ns[k]>=lo&&ns[k]<=hi))ns[k]=DEF[k];if(ns.eff>ns.wpm)ns.eff=ns.wpm;
+  L=nl;S=ns;flushL();if(Array.isArray(j.qsolog))localStorage.setItem("cwt.qsolog",JSON.stringify(j.qsolog));cancelKeying();save();applyTheme();setTone();toast("Backup imported");go("stats");}catch(e){ask("Couldn't import","That file isn't a CW Trainer backup.","OK",false,null);}};
+ pRst.onclick=async()=>{if(await ask("Reset all progress?","This clears your history, schedule, streak and high scores. Settings are kept. Export a backup first if you might want it back.","Reset",true)){L=freshL();L.legacyMigrated=true;S.kochVerified=0;save();flushL();toast("Progress reset");go("stats");}};}
 
 // ================= Settings =================
 function vSettings(){newRun();const roles=[["dit","Dit paddle"],["dah","Dah paddle"],["straight","Straight key"]];
@@ -921,7 +965,7 @@ ${row("Reduce transparency",seg("sRt",[["system","Auto"],["reduce","On"],["norma
  sK.onchange=()=>{S.keyType=sK.value;sUnit=null;save();};sSw.onchange=()=>{S.swap=sSw.checked;save();};
  view.querySelectorAll("[data-learn]").forEach(b=>b.onclick=()=>{const r=b.dataset.learn;b.textContent="Press it now…";setTimeout(()=>{learnCb=c=>{learnCb=null;for(const k in S.bind)S.bind[k]=S.bind[k].filter(x=>x!==c);S.bind[r]=[c,...S.bind[r]].slice(0,3);save();
   roles.forEach(([k])=>document.getElementById("b_"+k).textContent=S.bind[k].map(bindName).join(", "));b.textContent="Learn";toast(`${bindName(c)} is now ${r}`);};},0);});
- const st=()=>{S.myCall=sC.value.toUpperCase().replace(/[^A-Z0-9\/]/g,"");S.myName=sN.value.toUpperCase().replace(/[^A-Z ]/g,"");S.myState=sS.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2);S.myPark=sP.value.toUpperCase().replace(/[^A-Z0-9-]/g,"");save();};[sC,sN,sS,sP].forEach(x=>x.onchange=st);
+ const st=()=>{S.myCall=sC.value.toUpperCase().replace(/[^A-Z0-9\/]/g,"");S.myName=sN.value.toUpperCase().replace(/[^A-Z ]/g,"");S.myState=sS.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,2);S.myPark=sP.value.toUpperCase().replace(/[^A-Z0-9-]/g,"");save();};[sC,sN,sS,sP].forEach(x=>{x.onchange=st;x.oninput=st;});
  onSeg("sTh",v=>{S.theme=v;save();applyTheme();});sHc.onchange=()=>{S.contrast=sHc.checked;save();applyTheme();};onSeg("sRm",v=>{S.motion=v;save();applyTheme();});onSeg("sRt",v=>{S.transparency=v;save();applyTheme();});
  sTour.onclick=()=>startTour();{const u=document.getElementById("sUpd");if(u)u.onclick=()=>window.cwt.installUpdate();}
  sOn.onclick=()=>{S.onboarded=false;save();go("home");};sKs.onclick=shortcuts;
@@ -929,7 +973,7 @@ ${row("Reduce transparency",seg("sRt",[["system","Auto"],["reduce","On"],["norma
 
 
 // ---- My Callsign ----
-function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let drill="send",target="",typed="",waiting=false,tmr=null,n=0,ok=0,streak=0;
+function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let drill="send",target="",typed="",waiting=false,tmr=null,n=0,ok=0,streak=0,cn=0,canAns=false;
  h(`<h2>My Callsign</h2><p class="sub">Your call is the one thing you will send in every contact. Make it automatic: key it cleanly, recognise it instantly, and pick it out from look-alike calls.</p>
 <div class="row"><div class="seg" id="dseg"><button data-d="send" aria-pressed="true">Send my call</button><button data-d="hear" aria-pressed="false">Is that me?</button><button data-d="echo" aria-pressed="false">Callsign echo</button><button data-d="pile" aria-pressed="false">Mini pile-up</button></div></div>
 <div class="cols"><div class="box" style="grid-column:span 2"><div class="mu" id="cPrompt"></div><div class="huge" id="tgt"></div><div class="code" id="live"></div><div class="decoded" id="decoded"></div>
@@ -937,28 +981,29 @@ function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let d
 <div class="box" style="display:flex;flex-direction:column;align-items:center;gap:10px;justify-content:center"><div class="ring" id="ring"><div id="ringT">–</div></div><div class="mu">Accuracy · <span id="cnt">0</span> tries</div><div class="pill g" id="stk">Streak 0</div></div></div>`);
  const upd=()=>{ring.style.setProperty("--p",n?Math.round(100*ok/n):0);ringT.textContent=n?Math.round(100*ok/n)+"%":"–";cnt.textContent=n;stk.textContent="Streak "+streak;};
  const result=(good_,html)=>{n++;if(good_){ok++;streak++;good();if(streak%10===0)toast(`${streak} in a row`);}else{streak=0;badS();}res.innerHTML=html;upd();};
- const setDrill=d=>{drill=d;newHooks();dseg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===d));res.textContent="";decoded.textContent="";live.textContent="";typed="";start();};
+ const setDrill=d=>{drill=d;cn++;stopPlay();newHooks();dseg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===d));res.textContent="";decoded.textContent="";live.textContent="";typed="";start();};
  dseg.querySelectorAll("button").forEach(b=>b.onclick=()=>{setDrill(b.dataset.d);});
  function newHooks(){clearTimeout(tmr);waiting=false;onElement=e=>{live.textContent=e.replace(/\./g,"·").replace(/-/g,"−");clearTimeout(tmr);};
-  onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;live.textContent="";clearTimeout(tmr);const need=compact(target).length;tmr=setTimeout(check,compact(typed).length>=need?450:2200);};onWord=()=>{};}
+  onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;live.textContent="";clearTimeout(tmr);const t_=compact(typed);let done;if(drill==="pile")done=pileCalls.includes(t_)&&!pileCalls.some(c=>c!==t_&&c.startsWith(t_));else done=t_.length>=compact(target).length;tmr=setTimeout(check,done?450:2200);};onWord=()=>{};}
  let pileCalls=[];
- async function start(){if(id!==runId)return;typed="";decoded.textContent="";btns.innerHTML="";waiting=false;
+ async function start(){if(id!==runId)return;const my=++cn;clearTimeout(tmr);typed="";decoded.textContent="";btns.innerHTML="";waiting=false;canAns=false;
   if(drill==="send"){target=me;cPrompt.textContent="Key your callsign";tgt.textContent=me;waiting=true;res.textContent="Pause when done. Aim for a clean, even fist.";}
   else if(drill==="hear"){const mine=Math.random()<.45;target=mine?me:similarCall(me);cPrompt.textContent="Was that your call?";tgt.textContent="?";
    btns.innerHTML=`<button class="primary" id="yes">Yes, me (Y)</button><button id="no">Not me (N)</button><button id="again">Replay (R)</button>`;
    yes.onclick=()=>ans(true);no.onclick=()=>ans(false);again.onclick=()=>{play(target,{rx:true,tone:S.tone+40,wpm:S.qsoWpm});};
-   await play(target,{rx:true,tone:S.tone+rnd([-60,-30,30,60]),wpm:S.qsoWpm});}
+   canAns=true;await play(target,{rx:true,tone:S.tone+rnd([-60,-30,30,60]),wpm:S.qsoWpm});}
   else if(drill==="echo"){target=Math.random()<.3?similarCall(me):callsign();cPrompt.textContent="Copy the call, then key it back";tgt.textContent="?";btns.innerHTML=`<button id="again">Replay (R)</button>`;again.onclick=()=>{play(target,{rx:true,wpm:S.qsoWpm});};
-   await play(target,{rx:true,wpm:S.qsoWpm});if(id===runId){waiting=true;res.textContent="Your turn.";}}
+   await play(target,{rx:true,wpm:S.qsoWpm});if(id===runId&&my===cn){waiting=true;res.textContent="Your turn.";}}
   else if(drill==="pile"){const k=2+Math.floor(Math.random()*2);pileCalls=[];for(let i=0;i<k;i++)pileCalls.push(i===0&&Math.random()<.4?similarCall(me):callsign());target=rnd(pileCalls);
    cPrompt.textContent=`${k} stations are calling you. Key back any one call you copied.`;tgt.textContent="? ".repeat(k).trim();btns.innerHTML=`<button id="again">Replay (R)</button>`;again.onclick=()=>{runPile();};
-   await runPile();if(id===runId){waiting=true;res.textContent="Your turn: send one full call.";}}}
- async function runPile(){for(const c of pileCalls){if(id!==runId)return;await play(c,{rx:true,tone:S.tone+rnd([-90,-45,0,45,90]),wpm:S.qsoWpm+rnd([-3,0,3])});await sleep(120);}}
- function ans(yes){if(drill!=="hear")return;const right=(target===me)===yes;{const mine=target===me;L.callId[mine?(yes?"hit":"miss"):(yes?"fa":"cr")]++;persist();trial({mode:"callid",ok:right});}tgt.textContent=target;result(right,right?`<span class="ok">Correct.</span> It was <b class="mono">${target}</b>`:`<span class="bad">Careful.</span> It was <b class="mono">${target}</b> ${target===me?"(yours)":"— yours is "+me}`);setTimeout(start,1400);}
- function check(){if(!waiting)return;waiting=false;const got=compact(typed);
-  if(drill==="pile"){const hit=pileCalls.find(c=>c===got);tgt.textContent=pileCalls.join("  ");result(!!hit,hit?`<span class="ok">Worked ${hit}.</span>`:`<span class="bad">No match.</span> You sent <b class="mono">${esc(got)}</b>`);setTimeout(start,1800);return;}
+   await runPile();if(id===runId&&my===cn){waiting=true;res.textContent="Your turn: send one full call.";}}}
+ async function runPile(){const my=cn;for(const c of pileCalls){if(id!==runId||my!==cn)return;await play(c,{rx:true,tone:S.tone+rnd([-90,-45,0,45,90]),wpm:S.qsoWpm+rnd([-3,0,3])});await sleep(120);}}
+ function ans(yes){if(drill!=="hear"||!canAns)return;canAns=false;stopPlay();const right=(target===me)===yes;{const mine=target===me;L.callId[mine?(yes?"hit":"miss"):(yes?"fa":"cr")]++;persist();trial({mode:"callid",ok:right});}tgt.textContent=target;result(right,right?`<span class="ok">Correct.</span> It was <b class="mono">${target}</b>`:`<span class="bad">Careful.</span> It was <b class="mono">${target}</b> ${target===me?"(yours)":"— yours is "+me}`);later(1400);}
+ const later=(ms)=>{const my=cn;setTimeout(()=>{if(id===runId&&my===cn)start();},ms);};
+ function check(){if(!waiting||id!==runId)return;waiting=false;clearTimeout(tmr);const got=compact(typed);
+  if(drill==="pile"){const hit=pileCalls.find(c=>c===got);tgt.textContent=pileCalls.join("  ");result(!!hit,hit?`<span class="ok">Worked ${hit}.</span>`:`<span class="bad">No match.</span> You sent <b class="mono">${esc(got)}</b>`);later(1800);return;}
   const r=score(target,got);const right=r.pct===100;tgt.textContent=target;
-  result(right,`${right?'<span class="ok">Clean copy.</span>':'<span class="bad">Not quite.</span>'} <span class="mono">${r.html}</span> · you sent <b class="mono">${esc(got)||"—"}</b>`);setTimeout(start,right?900:2000);}
+  result(right,`${right?'<span class="ok">Clean copy.</span>':'<span class="bad">Not quite.</span>'} <span class="mono">${r.html}</span> · you sent <b class="mono">${esc(got)||"—"}</b>`);later(right?900:2000);}
  view.onKey=e=>{if(roleOf(codeOf(e)))return false;if(drill==="hear"){if(e.code==="KeyY"){ans(true);return true;}if(e.code==="KeyN"){ans(false);return true;}}
   if(e.code==="KeyR"){const b=$("#again");if(b)b.click();return true;}if(e.code==="Enter"){check();return true;}return false;};
  newHooks();upd();start();}
@@ -966,7 +1011,7 @@ function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let d
 
 // ---- QSO simulator (POTA) ----
 function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
- let role=S.qsoRole||"act",log=JSON.parse(localStorage.getItem("cwt.qsolog")||"[]").filter(q=>q.my===me),step=0,other=null,typed="",waiting=false,tmr=null,coach=S.qsoCoach!==false,seqQ=0;
+ let role=S.qsoRole||"act",log=readQsoLog().filter(q=>q.my===me),step=0,other=null,typed="",waiting=false,tmr=null,coach=S.qsoCoach!==false,seqQ=0;
  h(`<h2>QSO Simulator</h2><p class="sub">Run a Parks on the Air activation over CW, or hunt one from home. The other station is a simulated operator with its own pitch, speed, band noise and fading. Key your side with the paddle; pause about two seconds or press <kbd>Enter</kbd> to hand it over.</p>
 <div class="row"><div class="seg" id="rseg"><button data-r="act" aria-pressed="false">Activator (in the park)</button><button data-r="hunt" aria-pressed="false">Hunter (at home)</button></div>
 <label><input type="checkbox" id="qc" ${coach?"checked":""}> Coach</label><label><input type="checkbox" id="qt"> Show their text</label>
@@ -982,9 +1027,9 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
 <div class="box" style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="ring" id="ring"><div id="ringT">0</div></div><div class="mu" id="ringL">of 10 for activation</div><div class="mu3" style="font-size:12px;text-align:center">POTA counts an activation at 10 QSOs from one park in one UTC day.</div>
 <button id="adif">Export practice ADIF</button><button id="clrLog">Clear log</button></div></div>
 <div class="box"><b>Practice log</b> <span class="mu3">(simulated contacts, not real QSOs)</span><table class="log" id="logT"></table></div>`);
- const bar=()=>{const n=log.filter(q=>q.role==="act"&&q.park===park&&q.date===utcDate()).length;ring.style.setProperty("--p",Math.min(100,n*10));ringT.textContent=role==="act"?n:log.filter(q=>q.role==="hunt").length;ringL.textContent=role==="act"?"of 10 for activation (today, UTC)":"parks hunted";
+ const bar=()=>{const n=log.filter(q=>q.role==="act"&&q.park===park&&q.date===utcDate()).length;const hunts=log.filter(q=>q.role==="hunt").length;ring.style.setProperty("--p",Math.min(100,(role==="act"?n:hunts)*10));ringT.textContent=role==="act"?n:log.filter(q=>q.role==="hunt").length;ringL.textContent=role==="act"?"of 10 for activation (today, UTC)":"parks hunted";
   logT.innerHTML=`<tr><th>UTC</th><th>Call</th><th>Sent</th><th>Rcvd</th><th>State</th><th>Park</th><th>Role</th></tr>`+log.slice(-12).reverse().map(q=>`<tr><td>${q.time.slice(0,2)}:${q.time.slice(2,4)}</td><td>${q.call}</td><td>${q.sent}</td><td>${q.rcvd}</td><td>${q.st}</td><td>${q.sig||q.park||""}</td><td>${q.role==="act"?"Activator":"Hunter"}</td></tr>`).join("");};
- const saveLog=()=>localStorage.setItem("cwt.qsolog",JSON.stringify(JSON.parse(localStorage.getItem("cwt.qsolog")||"[]").filter(q=>q.my!==me).concat(log)));
+ const saveLog=()=>{try{localStorage.setItem("cwt.qsolog",JSON.stringify(readQsoLog().filter(q=>q.my!==me).concat(log)));}catch(e){}};
  function utcDate(){const d=new Date();return d.toISOString().slice(0,10).replace(/-/g,"");}function utcTime(){return new Date().toISOString().slice(11,16).replace(":","");}
  const say=(who,text,sub)=>{const d=document.createElement("div");d.className="msg "+who;d.innerHTML=(sub?`<small>${esc(sub)}</small>`:"")+esc(text);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;};
  const sys=t=>{const d=document.createElement("div");d.className="msg sys";d.textContent=t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;};
@@ -992,32 +1037,34 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
  const head=()=>{qTitle.textContent=role==="act"?`Activating as ${me}`:`Hunting from ${S.myState||"home"}`;qPark.textContent=role==="act"?(park?park:"(set your park in Settings — optional)"):"";};
  rseg.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.r===role);b.onclick=()=>{role=b.dataset.r;S.qsoRole=role;save();rseg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));reset();};});
  qc.onchange=()=>{coach=qc.checked;S.qsoCoach=coach;save();showCoach();};qw.oninput=()=>{S.qsoWpm=+qw.value;qwv.textContent=qw.value;save();};
- qsp.value=S.qsoSpacing||"standard";qsp.onchange=()=>{S.qsoSpacing=qsp.value;save();};qn.oninput=()=>{S.noise=+qn.value;save();if(step)band(true);};qq.onchange=()=>{S.qsb=qq.checked;save();if(step)band(true);};
+ qsp.value=S.qsoSpacing||"standard";qsp.onchange=()=>{S.qsoSpacing=qsp.value;save();};qn.oninput=()=>{S.noise=+qn.value;save();if(script.length)band(true);};qq.onchange=()=>{S.qsb=qq.checked;save();if(script.length)band(true);};
  // script: each step = {who:'me'|'them', text(), need:[regex|string...], hint}
  let script=[],cur=0,lastThem="";
  function mkOther(){const c=Math.random()<.12?similarCall(me):callsign();return{call:c,st:rnd(STATES.filter(x=>x!==S.myState)),rst:rnd(RSTS),name:rnd(NAMES),tone:S.tone+rnd([-120,-70,-40,40,70,120]),wpm:Math.max(8,S.qsoWpm+rnd([-2,0,0,2])),park:"US-"+String(1000+Math.floor(Math.random()*8999)),p2p:Math.random()<.12,partial:Math.random()<.18};}
- const RST=/[1-5][1-9N][1-9N]/;
+ const RST=/^[1-5][1-9N][1-9N]$/;
  function buildAct(first){const o=other;const st=S.myState||"FL";const s=[];
   s.push({who:"me",need:[me,first?"CQ":null].filter(Boolean),hint:first?`CQ POTA DE ${me} ${me}${park?" "+park:""} K`:`QRZ ${me} POTA K  (or another CQ)`});
   s.push({who:"them",text:()=>o.p2p?`P2P ${o.call}`:(o.partial&&!o.didPartial?o.call:o.call),sub:"Hunter"});
   s.push({who:"me",need:[o.call,RST,st],hint:`${o.call} UR 5NN 5NN ${st} ${st} BK`,copyCall:true});
   s.push({who:"them",text:()=>o.p2p?`BK TU UR ${o.rst} ${o.st} ${o.st} MY PARK ${o.park.replace("US-","US")} BK`:`BK TU UR ${o.rst} ${o.rst} ${o.st} ${o.st} BK`,sub:"Hunter",copy:true});
-  s.push({who:"me",need:[/TU|73/],hint:`TU ${o.st} 73 EE`});
+  s.push({who:"me",need:[/^(TU|73)$/],hint:`TU ${o.st} 73 EE`});
   s.push({who:"them",text:()=>"EE",sub:"Hunter"});
   return s;}
  function buildHunt(){const o=other;const st=S.myState||"FL";return[
   {who:"them",text:()=>`CQ POTA DE ${o.call} ${o.call} ${o.park.replace("-","")} K`,sub:"Activator"},
   {who:"me",need:[me],hint:`${me}   (just your call, once or twice)`},
-  {who:"them",text:()=>o.partial&&!o.didPartial?(o.didPartial=true,`${me.slice(0,Math.max(2,me.length-2))}?`):`${me} TU UR ${o.rst} ${o.rst} ${o.st} ${o.st} BK`,sub:"Activator",partialStep:true},
-  {who:"me",need:[RST,st],hint:`BK TU UR 5NN 5NN ${st} ${st} BK`,copy:true},
+  {who:"them",text:()=>o.partial&&!o.didPartial?(o.didPartial=true,`${me.slice(0,Math.max(2,me.length-2))}?`):`${me} TU UR ${o.rst} ${o.rst} ${o.st} ${o.st} BK`,sub:"Activator",partialStep:true,copy:true},
+  {who:"me",need:[RST,st],hint:`BK TU UR 5NN 5NN ${st} ${st} BK`},
   {who:"them",text:()=>`TU ${st} 73 EE`,sub:"Activator"},
-  {who:"me",need:[/EE|^I$|I$/],hint:"EE  (two dits — the friendly sign-off)"}];}
- function reset(){runId++;stopPlay();clearTimeout(tmr);step=0;cur=0;script=[];waiting=false;chat.innerHTML="";typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";head();bar();band(false);coachT.textContent="Press Start.";hooks();}
+  {who:"me",need:[/^(EE|I)$/],hint:"EE  (two dits — the friendly sign-off)"}];}
+ function reset(){runId++;stopPlay();clearTimeout(tmr);cur=0;script=[];lastThem=null;waiting=false;chat.innerHTML="";copyRow.style.opacity="";typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";head();bar();band(false);coachT.textContent="Press Start.";hooks();}
  function hooks(){onElement=e=>{live.textContent=e.replace(/\./g,"·").replace(/-/g,"−");clearTimeout(tmr);};
   onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;live.textContent="";clearTimeout(tmr);tmr=setTimeout(()=>submit(false),satisfied()?1300:3200);};
   onWord=()=>{if(waiting&&typed&&!typed.endsWith(" ")){typed+=" ";decoded.textContent=typed;}};}
  function satisfied(){const st=script[cur];if(!st||st.who!=="me")return false;return missing(st).length===0;}
- function missing(st){const c=compact(typed);return st.need.filter(n=>n instanceof RegExp?!n.test(c):!c.includes(compact(n)));}
+ // whole-word matching: a state like FL must be its own word (K4FL is a call, not a state); RST/TU/EE match whole words too
+ function missing(st){const c=compact(typed),tok=typed.toUpperCase().trim().split(/\s+/).filter(Boolean);
+  return st.need.filter(n=>n instanceof RegExp?!tok.some(t=>n.test(t)):(compact(n).length<=2?!tok.includes(compact(n)):!c.includes(compact(n))));}
  const needLabel=n=>n instanceof RegExp?(n===RST?"a signal report (e.g. 5NN)":n.source.includes("EE")?"EE":"TU or 73"):n;
  function showCoach(){const st=script[cur];coachT.innerHTML=coach&&st&&st.who==="me"?`Send: <span class="mono" style="color:var(--teal)">${esc(st.hint)}</span>`:(st&&st.who==="me"?"Your turn.":"");}
  async function startQso(first){const myRun=++runId;band(true);other=mkOther();script=role==="act"?buildAct(first):buildHunt();cur=0;
@@ -1025,10 +1072,11 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
   await advance(myRun);}
  async function advance(myRun){while(myRun===runId&&cur<script.length){const st=script[cur];
    if(st.who==="them"){await sleep(500+Math.random()*700);if(myRun!==runId)return;const t=st.text();lastThem={t,o:other};
-    const m=say("rx",qt.checked?t:"· · ·",st.sub+" · "+other.call.replace(/./g,(c,i)=>qt.checked?c:"•"));m.dataset.t=t;
+    const subFull=st.sub+" · "+other.call,subMask=st.sub+" · "+other.call.replace(/./g,"•");const m=say("rx",qt.checked?t:"· · ·",qt.checked?subFull:subMask);m.dataset.t=t;m.dataset.subFull=subFull;m.dataset.subMask=subMask;
+    while(chat.children.length>200)chat.firstChild.remove();
     await play(t,{rx:true,tone:other.tone,wpm:other.wpm,spacing:S.qsoSpacing,eff:Math.max(5,(other?other.wpm:S.qsoWpm)-6)});if(myRun!==runId)return;
     if(st.partialStep&&t.endsWith("?")){m.innerHTML=`<small>${st.sub}</small>`+esc(t);script.splice(cur+1,0,{who:"me",need:[me],hint:`${me} ${me}  (send your FULL call again)`},{who:"them",text:()=>`${me} TU UR ${other.rst} ${other.rst} ${other.st} ${other.st} BK`,sub:"Activator"});cur++;continue;}
-    if(st.copy){copyRow.style.display="flex";cR.value="";cS.value="";}
+    if(st.copy){copyRow.style.display="flex";copyRow.style.opacity="";cR.value="";cS.value="";other.copyNote="";}
     cur++;continue;}
    // my turn
    typed="";decoded.textContent="";waiting=true;showCoach();return;}
@@ -1036,30 +1084,33 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
  function submit(force){if(!waiting)return;const st=script[cur];const miss=missing(st);
   if(miss.length&&!force){coachT.innerHTML=`<span class="warn">Still need: ${miss.map(needLabel).map(esc).join(", ")}</span>${coach?` · Send: <span class="mono" style="color:var(--teal)">${esc(st.hint)}</span>`:""}`;badS();typed+=" ";return;}
   waiting=false;clearTimeout(tmr);say("tx",typed.trim()||"(nothing)","You · "+me);
+  if(st.need.includes(RST)){const r_=typed.toUpperCase().trim().split(/\s+/).find(t=>RST.test(t));if(r_)other.sent=r_;}
   if(miss.length){// forced through with missing info: the other op asks again
    const ask=st.copyCall?"AGN?":"AGN?";sys("They didn't copy all of that.");
    script.splice(cur+1,0,{who:"them",text:()=>ask,sub:role==="act"?"Hunter":"Activator"},Object.assign({},st));}
   else{for(const n of st.need)if(typeof n==="string")for(const ch of compact(n))trial({mode:"qso",dir:"tx",ch,ok:true,game:true});}
   decoded.textContent="";cur++;coachT.textContent="";advance(runId);}
- function finishQso(myRun){const o=other;const cr=compact(cR.value),cs=compact(cS.value);let note="";
-  if(copyRow.style.display!=="none"&&(cr||cs)){const okR=cr===o.rst,okS=cs===o.st;note=` Copy check: RST ${okR?"✓":"✗ ("+o.rst+")"} · State ${okS?"✓":"✗ ("+o.st+")"}`;}
+ const normRst=x=>compact(x).replace(/N/g,"9");
+ function copyCheck(){const o=other;if(!o)return"";const cr=compact(cR.value),cs=compact(cS.value);if(!cr&&!cs)return"";const okR=normRst(cr)===normRst(o.rst),okS=cs===o.st;
+  return` Copy check: RST ${okR?"✓":"✗ ("+o.rst+")"} · State ${okS?"✓":"✗ ("+o.st+")"}`;}
+ function finishQso(myRun){const o=other;let note=o.copyNote||(copyRow.style.display!=="none"?copyCheck():"");
   copyRow.style.display="none";
-  log.push({my:me,role,call:o.call,sent:"5NN",rcvd:o.rst,st:o.st,park:role==="act"?park:"",sig:role==="hunt"?o.park:(o.p2p?o.park:""),date:utcDate(),time:utcTime()});saveLog();bar();
+  log.push({my:me,role,call:o.call,sent:o.sent||"5NN",rcvd:o.rst,st:o.st,park:role==="act"?park:"",sig:role==="hunt"?o.park:(o.p2p?o.park:""),date:utcDate(),time:utcTime()});saveLog();bar();
   sys(`Logged ${o.call} · ${o.st} · ${o.rst}.${note}`);good();
   const n=log.filter(q=>q.role==="act"&&q.park===park&&q.date===utcDate()).length;
   if(role==="act"&&n===10){confetti();toast("Park activated — 10 QSOs","");sys("🎉 Activation complete! Keep going or send QRT.".replace("🎉 ",""));}
-  setTimeout(()=>{if(myRun===runId)startQso(false);},1400);}
- cOk.onclick=()=>{copyRow.style.opacity=.6;};
+  tmr=setTimeout(()=>{if(myRun===runId)startQso(false);},1400);}
+ cOk.onclick=()=>{const n=copyCheck();if(!n){toast("Type the RST and state you copied first");return;}other.copyNote=n;sys(n.trim());copyRow.style.display="none";};
  qStart.onclick=()=>{reset();startQso(true);};
  qRep.onclick=()=>{if(lastThem&&lastThem.t)play(lastThem.t,{rx:true,tone:lastThem.o.tone,wpm:lastThem.o.wpm,spacing:S.qsoSpacing,eff:Math.max(5,lastThem.o.wpm-6)});};
- qEnd.onclick=()=>{if(!script.length){return;}const myRun=runId;runId++;waiting=false;band(false);sys(`${me} QRT — ${log.filter(q=>q.date===utcDate()&&q.role===role).length} QSOs today. 73.`);coachT.textContent="Press Start to go again.";};
- qt.onchange=()=>{chat.querySelectorAll(".msg.rx").forEach(m=>{const t=m.dataset.t;if(t){m.lastChild.textContent=qt.checked?t:"· · ·";}});};
+ qEnd.onclick=()=>{if(!script.length){return;}runId++;stopPlay();clearTimeout(tmr);script=[];cur=0;lastThem=null;waiting=false;typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";band(false);sys(`${me} QRT — ${log.filter(q=>q.date===utcDate()&&q.role===role).length} QSOs today. 73.`);coachT.textContent="Press Start to go again.";};
+ qt.onchange=()=>{chat.querySelectorAll(".msg.rx").forEach(m=>{const t=m.dataset.t;if(t){m.lastChild.textContent=qt.checked?t:"· · ·";const sm=m.querySelector("small");if(sm&&m.dataset.subFull)sm.textContent=qt.checked?m.dataset.subFull:m.dataset.subMask;}});};
  clrLog.onclick=()=>{ask("Clear practice log?","This removes all simulated contacts logged for "+me+".","Clear",true).then(y=>{if(y){log=[];saveLog();bar();}})};
  adif.onclick=()=>{if(!log.length){toast("Log is empty");return;}
   const f=(k,v)=>v?`<${k}:${String(v).length}>${v} `:"";const bandOf=()=>"20M";
   let out=`CW Trainer PRACTICE log - simulated contacts. Do NOT upload to POTA.\n<ADIF_VER:5>3.1.4 <PROGRAMID:10>CW Trainer <EOH>\n`;
   for(const q of log)out+=f("STATION_CALLSIGN",me)+f("CALL",q.call)+f("QSO_DATE",q.date)+f("TIME_ON",q.time)+f("BAND",bandOf())+f("MODE","CW")+f("RST_SENT",q.sent)+f("RST_RCVD",q.rcvd)+f("STATE",q.st)+(q.role==="act"&&q.park?f("MY_SIG","POTA")+f("MY_SIG_INFO",q.park):"")+(q.sig?f("SIG","POTA")+f("SIG_INFO",q.sig):"")+f("COMMENT","PRACTICE SIMULATION")+"<EOR>\n";
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/plain"}));a.download=`PRACTICE-${me.replace(/\//g,"_")}-${utcDate()}.adi`;a.click();};
+  download(new Blob([out],{type:"text/plain"}),`PRACTICE-${me.replace(/\//g,"_")}-${utcDate()}.adi`);};
  view.onKey=e=>{if(document.activeElement.tagName==="INPUT"&&e.code!=="Enter")return false;if(roleOf(codeOf(e)))return false;
   if(e.code==="Enter"){if(document.activeElement.tagName==="INPUT"){view.focus();return true;}submit(true);return true;}
   if(e.code==="KeyR"){qRep.click();return true;}return false;};
