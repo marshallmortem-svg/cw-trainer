@@ -4,5 +4,5 @@ const ver = (process.argv.find(a => a.startsWith('--cwt-version=')) || '').split
 contextBridge.exposeInMainWorld('cwt', {
   version: ver,
   installUpdate: () => ipcRenderer.invoke('cwt:pick-update'),
-  onUpdateResult: cb => ipcRenderer.on('cwt:update-result', (_e, r) => cb(r))
+  onUpdateResult: cb => { const h = (_e, r) => cb(r); ipcRenderer.on('cwt:update-result', h); return () => ipcRenderer.removeListener('cwt:update-result', h); }
 });
