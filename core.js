@@ -66,7 +66,7 @@ async function winSetup() {
     if (r.response !== 0) { app.quit(); return false; }
     const p = winPaths(); for (const f of [p.desktop, p.start]) { try { fs.unlinkSync(f); } catch (e) {} }
     for (const k of [REG, 'HKCU\\Software\\Classes\\.cwtupdate', 'HKCU\\Software\\Classes\\CWTrainer.Update']) { try { execFileSync('reg.exe', ['delete', k, '/f'], { windowsHide: true }); } catch (e) {} }
-    try { fs.rmSync(global.CWT_UPDATES || path.join(app.getPath('userData'), 'updates'), { recursive: true, force: true }); } catch (e) {}
+    try { require('original-fs').rmSync(global.CWT_UPDATES || path.join(app.getPath('userData'), 'updates'), { recursive: true, force: true }); } catch (e) {}
     // remove the program folder a moment after we exit
     spawn('cmd.exe', ['/d', '/c', 'ping 127.0.0.1 -n 3 >nul & rmdir /s /q "' + here + '"'], { detached: true, stdio: 'ignore', windowsHide: true, cwd: os.tmpdir() }).unref();
     app.quit(); return false;
@@ -80,8 +80,10 @@ async function winSetup() {
   if (r.response === 2) { app.quit(); return false; }
   if (r.response === 1) return true;
   try {
-    await fs.promises.rm(dest, { recursive: true, force: true });
-    await fs.promises.cp(here, dest, { recursive: true });
+    // original-fs: Electron's fs treats .asar files as folders, which breaks copying the program folder ('Invalid package')
+    const ofs = require('original-fs');
+    await ofs.promises.rm(dest, { recursive: true, force: true });
+    await ofs.promises.cp(here, dest, { recursive: true });
     const newExe = path.join(dest, path.basename(exe));
     makeShortcuts(newExe);
     await dialog.showMessageBox({ type: 'info', title: 'CW Trainer', buttons: ['Open CW Trainer'], message: 'CW Trainer is installed.',
