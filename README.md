@@ -25,6 +25,26 @@ Vibe coded by **KR4PGU**.
 ![Instant Recognition](screenshots/05-instant-recognition.png)
 ![Head Copy](screenshots/06-head-copy.png)
 
+## What's new in 3.2.1
+
+- **Daily session goals count real practice.** One Koch run, one echo or one logged contact counts, not each letter. Only time spent on the step counts.
+- **Pause works in one click.** It also pauses on its own when you switch away from the app.
+- **Today shows what you actually did.** Finishing 3 of 5 steps shows 3 ticks, not 5.
+- **Instant Recognition:** Replay no longer freezes the drill, and Ctrl or Alt keys aren't graded as answers. The "due for review" card plays exactly the sounds that are due.
+- **Koch and Copy:** stopping a run with Esc makes it practice only, so letters you never heard aren't scored.
+- **QSO simulator:** a stray dit can't cancel the next contact, and the copy check now appears after a repeated call.
+- **Keying:**
+  - Ctrl shortcuts no longer send a stray dit.
+  - The bug keyer's dits and dah no longer overlap.
+  - Learning a mouse-button paddle no longer swallows your next click.
+- **My Callsign:** all four drills now count toward your streak.
+- **Safer:** an update can only run files KR4PGU signed, and imported backups can't inject content.
+- **Desktop:** the title bar follows your light or dark choice, Linux restarts keep their launch settings, and a crash can't reload forever.
+- **Polish:**
+  - Readable checkmarks and animated progress rings.
+  - The Next button turns green when a step's goal is met.
+  - The tour's pointer arrow is back.
+
 ## Updates
 
 CW Trainer updates itself from a signed `.cwtupdate` file: double-click one (or Settings → About → Install update file…), confirm, and the app restarts on the new version with your progress kept. A damaged or altered file is refused, and a broken update falls back to the bundled version.
