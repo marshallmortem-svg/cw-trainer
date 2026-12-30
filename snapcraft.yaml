@@ -1,6 +1,6 @@
 name: cw-trainer
 title: CW Trainer
-version: '3.2.3'
+version: '3.2.4'
 summary: Morse code trainer with guided practice and a POTA QSO simulator
 description: |
   CW Trainer is a Morse code trainer for new and returning CW operators.

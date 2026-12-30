@@ -25,6 +25,15 @@ Vibe coded by **KR4PGU**.
 ![Instant Recognition](screenshots/05-instant-recognition.png)
 ![Head Copy](screenshots/06-head-copy.png)
 
+## What's new in 3.2.4
+
+- **A new look.** CW Trainer now looks like an operating desk instead of a web template: warm graphite at night, logbook paper by day, and no glowing blobs.
+- **Morse-shaped progress.** Your streak, the session rail and the tour steps are drawn as dits and dahs in true 1:3 proportion.
+- **Calmer drills.** Each drill sits in a recessed display, and the Morse you hear or send is lit in amber.
+- **Easier to read.** Labels are in plain sentence case, numbers stay steady, and every menu item fits without scrolling on a normal screen.
+- **Accessible tour.** The tour's step dots are real buttons you can reach with the keyboard.
+- **Less motion.** The shimmering and pulsing effects are gone, and reduce-motion is respected everywhere.
+
 ## What's new in 3.2.3
 
 - **Bug key:** a dah pressed right after a dit is no longer lost, so A, U and V come out right.
