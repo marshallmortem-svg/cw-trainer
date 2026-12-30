@@ -71,6 +71,11 @@
   </screenshots>
 
   <releases>
+    <release version="3.2.1" date="2026-12-29">
+      <description>
+        <p>Daily session goals now count whole activities, pause works in one click, Replay no longer freezes Instant Recognition, QSO and keying timing fixes, safer updates and imported backups, and the window follows your light or dark choice.</p>
+      </description>
+    </release>
     <release version="3.2.0" date="2026-12-29">
       <description>
         <p>A redesigned Today screen and a guided daily session with real goals, automatic pause and a summary at the end. A polished guided tour. Many fixes to scoring, paddle keying, playback and the QSO simulator, safer updates, and better Linux packaging support.</p>

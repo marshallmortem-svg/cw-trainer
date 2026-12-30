@@ -1417,7 +1417,7 @@ function startTour(){if(curView!=="home")go("home");closeTour(false);let i=0;con
  show();}
 function closeTour(done){if(!TOUR)return;removeEventListener("resize",TOUR.onR);view.removeEventListener("scroll",TOUR.onR);app.inert=false;TOUR.root.remove();const pf=TOUR.prevFocus;TOUR=null;if(done){S.tourDone=true;save();}if(pf&&pf.focus)pf.focus();}
 
-const APP_VERSION=(window.cwt&&window.cwt.version)||"3.2.0";
+const APP_VERSION=(window.cwt&&window.cwt.version)||"3.2.1";
 applyTheme();buildNav();hdr();go(location.hash.slice(1)||"home");
 {const lv=localStorage.getItem("cwt.lastVersion");if(lv&&lv!==APP_VERSION)setTimeout(()=>toast("Updated to CW Trainer "+APP_VERSION),600);localStorage.setItem("cwt.lastVersion",APP_VERSION);}
 if(window.cwt&&window.cwt.onUpdateResult)window.cwt.onUpdateResult(r=>{if(r&&r.msg)toast(esc(r.msg));});
