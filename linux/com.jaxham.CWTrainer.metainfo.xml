@@ -71,6 +71,7 @@
   </screenshots>
 
   <releases>
+    <release version="3.2.3" date="2026-12-29"/>
     <release version="3.2.2" date="2026-12-29">
       <description>
         <p>Paddle lock for USB paddles that act as a mouse, steadier keyer timing, extra letters now count in accuracy, unattended drills no longer reset your reviews, stopped sounds no longer skip ahead, safer backup import, and a static AppImage runtime for newer Linux systems.</p>
