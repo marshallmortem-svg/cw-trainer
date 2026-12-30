@@ -1,13 +1,13 @@
 pkgbase = cw-trainer
 	pkgdesc = Morse code trainer with guided practice, callsign drills and a POTA QSO simulator
-	pkgver = 3.1.0
+	pkgver = 3.2.5
 	pkgrel = 1
 	url = https://github.com/marshallmortem-svg/cw-trainer
 	arch = x86_64
 	arch = aarch64
 	license = MIT
 	depends = electron
-	source = cw-trainer-3.1.0.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v3.1.0.tar.gz
-	sha256sums = fba852086bc97b39761c07e4946a040137969728966bbddc8a5533fd04c92882
+	source = cw-trainer-3.2.5.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v3.2.5.tar.gz
+	sha256sums = 704cfcd7f433111017824d8a9fc59e72dcaf222904e48069d35b37ba24a34c4a
 
 pkgname = cw-trainer

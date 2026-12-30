@@ -1,6 +1,6 @@
 # Maintainer: KR4PGU <darquevantas@gmail.com>
 pkgname=cw-trainer
-pkgver=3.1.0
+pkgver=3.2.5
 pkgrel=1
 pkgdesc="Morse code trainer with guided practice, callsign drills and a POTA QSO simulator"
 arch=('x86_64' 'aarch64')
@@ -8,7 +8,7 @@ url="https://github.com/marshallmortem-svg/cw-trainer"
 license=('MIT')
 depends=('electron')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/marshallmortem-svg/cw-trainer/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('fba852086bc97b39761c07e4946a040137969728966bbddc8a5533fd04c92882')
+sha256sums=('704cfcd7f433111017824d8a9fc59e72dcaf222904e48069d35b37ba24a34c4a')
 
 package() {
 	local _appdir="$pkgdir/usr/lib/$pkgname"
