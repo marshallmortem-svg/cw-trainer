@@ -14,38 +14,49 @@ const { fileURLToPath } = require('url');
 // update files may arrive as plain paths, relative paths (resolved against the caller's folder) or file:// URLs (%U)
 const updFile = (argv, cwd) => { for (let a of argv || []) { if (!/\.cwtupdate$/i.test(a)) continue; try { if (/^file:/i.test(a)) a = fileURLToPath(a); a = path.resolve(cwd || process.cwd(), a); if (fs.existsSync(a)) return a; } catch (e) {} } return null; };
 let pendingUpdate = updFile(process.argv);
-const PRIMARY = process.argv.includes('--uninstall') || app.requestSingleInstanceLock();
-if (!PRIMARY) app.exit(0); // another copy is open: it receives our arguments (e.g. an update file) and we stop here
+// uninstall also takes the lock: removing files while the app is open leaves a half-deleted folder
+const UNINSTALL = process.argv.includes('--uninstall');
+const PRIMARY = app.requestSingleInstanceLock();
+if (!PRIMARY && UNINSTALL) { app.whenReady().then(() => { dialog.showErrorBox('CW Trainer', 'Close CW Trainer first, then run Uninstall again.'); app.exit(0); }); }
+else if (!PRIMARY) app.exit(0); // another copy is open: it receives our arguments (e.g. an update file) and we stop here
 let win;
 app.on('second-instance', (_e, argv, workingDirectory) => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } const f = updFile(argv, workingDirectory); if (f) applyUpdate(f); });
 app.whenReady().then(async () => {
   if (!PRIMARY) return;
-  if (process.platform === 'win32' && !(await winSetup())) return;
+  if (process.platform === 'win32' && (app.isPackaged || UNINSTALL) && !(await winSetup())) return; // `electron .` during development never offers to install itself
   Menu.setApplicationMenu(null);
   const stFile = path.join(app.getPath('userData'), 'window-state.json');
   let st = {}; try { st = JSON.parse(fs.readFileSync(stFile, 'utf8')); } catch (e) {}
+  // the in-app Light/Dark/Auto choice also drives title bars, menus and dialogs
+  if (['system', 'light', 'dark'].includes(st.theme)) nativeTheme.themeSource = st.theme;
   const onScreen = Number.isFinite(st.x) && Number.isFinite(st.y) && screen.getAllDisplays().some(d => { const a = d.workArea; return st.x >= a.x - 50 && st.y >= a.y - 50 && st.x < a.x + a.width - 100 && st.y < a.y + a.height - 100; });
   const wa = screen.getPrimaryDisplay().workAreaSize, clampW = v => Math.min(Math.max(Number(v) || 1360, 980), Math.max(980, wa.width)), clampH = v => Math.min(Math.max(Number(v) || 880, 640), Math.max(640, wa.height));
   const winIcon = ['cw-trainer.ico', 'cw-trainer-256.png'].map(f => [path.join(ROOT, 'icons', f), path.join(BUNDLED.root, 'icons', f)]).filter((_, i) => i === (process.platform === 'win32' ? 0 : 1))[0].find(f => fs.existsSync(f));
   win = new BrowserWindow({
     width: clampW(st.width), height: clampH(st.height), ...(onScreen ? { x: st.x, y: st.y } : {}), minWidth: 980, minHeight: 640, title: 'CW Trainer',
-    icon: winIcon, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0c10' : '#f5f5f7', autoHideMenuBar: true,
+    icon: winIcon, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0c0d11' : '#f2f2f7', // same as the page's --bg, so no flash autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(BUNDLED.dir, 'preload.js'), additionalArguments: ['--cwt-version=' + VERSION] }
   });
   if (st.maximized) win.maximize();
   let stT;
-  const saveState = () => { clearTimeout(stT); if (!win || win.isDestroyed()) return; try { const b = win.getNormalBounds(); fs.writeFileSync(stFile, JSON.stringify({ ...b, maximized: win.isMaximized() })); } catch (e) {} };
+  const saveState = () => { clearTimeout(stT); if (!win || win.isDestroyed()) return; try { const b = win.getNormalBounds(); fs.writeFileSync(stFile, JSON.stringify({ ...b, maximized: win.isMaximized(), theme: nativeTheme.themeSource })); } catch (e) {} };
   const later = () => { clearTimeout(stT); stT = setTimeout(saveState, 400); };
   win.on('resize', later); win.on('move', later); win.on('close', saveState); win.on('closed', () => { clearTimeout(stT); win = null; });
   // if an installed update fails to load, fall back to the bundled copy once instead of showing a blank window
   win.loadFile(path.join(ROOT, 'index.html')).catch(() => {
     if (ROOT === BUNDLED.root) return;
     try { const base = global.CWT_UPDATES; fs.renameSync(path.join(base, 'current.json'), path.join(base, 'current.broken.json')); } catch (e) {}
-    relaunch([]);
+    relaunch(keepArgs()); // keep the app path and flags (AUR/Snap launch electron with them)
   });
   registerFileType();
   if (pendingUpdate) win.webContents.once('did-finish-load', () => { const f = pendingUpdate; pendingUpdate = null; applyUpdate(f); });
-  win.webContents.on('render-process-gone', (_e, d) => { if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) win.reload(); });
+  let crashes = [];
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit' || !win || win.isDestroyed()) return;
+    const t = Date.now(); crashes = crashes.filter(x => t - x < 60000).concat(t);
+    if (crashes.length > 3) { dialog.showErrorBox('CW Trainer', 'CW Trainer stopped working several times in a row. Please restart it.'); app.quit(); return; } // no endless reload loop
+    win.reload();
+  });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   // the app is one page: never navigate away (dropping a file on the window used to replace the app with that file)
   win.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); });
@@ -145,6 +156,9 @@ function readUpdate(file) {
 }
 // Restart cleanly: app.quit() lets the page save progress first. AppImage runs from a temporary mount,
 // so it must be restarted through $APPIMAGE rather than app.relaunch().
+const keepArgs = () => process.argv.slice(1).filter(a => !/\.cwtupdate$/i.test(a) && a !== '--yes' && a !== '--bundled');
+ipcMain.on('cwt:theme', (_e, t) => { if (['system', 'light', 'dark'].includes(t)) nativeTheme.themeSource = t; });
+const parentWin = () => (win && !win.isDestroyed() ? win : undefined);
 function relaunch(args) {
   if (process.platform === 'linux' && process.env.APPIMAGE) {
     app.releaseSingleInstanceLock();
@@ -157,10 +171,10 @@ async function applyUpdate(file) {
   if (updating) return; updating = true;
   const tell = msg => { try { win && win.webContents.send('cwt:update-result', { msg }); } catch (e) {} };
   try {
-    let p; try { p = readUpdate(file); } catch (e) { await dialog.showMessageBox(win, { type: 'error', title: 'CW Trainer', message: 'Update not installed', detail: String(e.message || e) }); return; }
-    if (vcmp(p.version, VERSION) <= 0) { await dialog.showMessageBox(win, { type: 'info', title: 'CW Trainer', message: "You're already up to date.", detail: `This file is version ${p.version}. You have ${VERSION}.` }); return; }
+    let p; try { p = readUpdate(file); } catch (e) { await dialog.showMessageBox(parentWin(), { type: 'error', title: 'CW Trainer', message: 'Update not installed', detail: String(e.message || e) }); return; }
+    if (vcmp(p.version, VERSION) <= 0) { await dialog.showMessageBox(parentWin(), { type: 'info', title: 'CW Trainer', message: "You're already up to date.", detail: `This file is version ${p.version}. You have ${VERSION}.` }); return; }
     const auto = process.argv.includes('--yes');
-    const r = auto ? { response: 0 } : await dialog.showMessageBox(win, { type: 'question', title: 'CW Trainer', buttons: ['Update now', 'Not now'], defaultId: 0, cancelId: 1,
+    const r = auto ? { response: 0 } : await dialog.showMessageBox(parentWin(), { type: 'question', title: 'CW Trainer', buttons: ['Update now', 'Not now'], defaultId: 0, cancelId: 1,
       message: `Update CW Trainer to ${p.version}?`, detail: `You have ${VERSION}.` + (p.notes ? `\n\nWhat's new:\n${p.notes}` : '') + '\n\nYour progress and settings are kept. CW Trainer will restart.' });
     if (r.response !== 0) return;
     const base = global.CWT_UPDATES || path.join(app.getPath('userData'), 'updates');
@@ -175,7 +189,7 @@ async function applyUpdate(file) {
     for (const d of fs.readdirSync(base)) if (/^\d+\.\d+\.\d+$/.test(d) && !keep.has(d)) { try { fs.rmSync(path.join(base, d), { recursive: true, force: true }); } catch (e) {} }
     if (process.platform === 'win32') regAdd('DisplayVersion', 'REG_SZ', p.version);
     try { if (win && !win.isDestroyed()) await win.webContents.session.flushStorageData(); } catch (e) {}
-    relaunch(process.argv.slice(1).filter(a => !/\.cwtupdate$/i.test(a) && a !== '--yes' && a !== '--bundled'));
+    relaunch(keepArgs());
   } catch (e) { tell('Update failed: ' + (e.message || e)); }
   finally { updating = false; }
 }

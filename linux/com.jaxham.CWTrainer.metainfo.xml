@@ -71,6 +71,11 @@
   </screenshots>
 
   <releases>
+    <release version="3.2.0" date="2026-12-29">
+      <description>
+        <p>A redesigned Today screen and a guided daily session with real goals, automatic pause and a summary at the end. A polished guided tour. Many fixes to scoring, paddle keying, playback and the QSO simulator, safer updates, and better Linux packaging support.</p>
+      </description>
+    </release>
     <release version="3.1.0" date="2026-12-28">
       <description>
         <p>Guided daily practice: one button builds a session of about 11 minutes. New Instant Recognition mode with spaced review and confusable-pair drills, Head Copy and Word Span, a Timing Coach and blind Echo. Fairer scoring (replays and reveals no longer count; a Koch lesson needs two runs at 90% or better at least 10 minutes apart). True Wordsworth spacing, a separate pitch for the other station, light and dark themes, high contrast and reduce motion, a first-run setup, backup and restore of your progress, and signed offline updates via .cwtupdate files.</p>

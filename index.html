@@ -281,7 +281,7 @@ button.kpi{align-items:stretch;cursor:pointer}button.kpi:hover{border-color:var(
 @keyframes tourIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
 #tourN{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 11.5px var(--font);letter-spacing:.02em}
 .tour-keys{margin-top:10px;font:var(--t-caption);color:var(--tx3)}
-@media (prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .tour-hole:not(.none){animation:tourPulse 2.4s var(--ease-inout) 1}}
+
 @keyframes tourPulse{0%{box-shadow:0 0 0 2px var(--accent),0 0 0 7px color-mix(in srgb,var(--accent) 22%,transparent),0 0 0 9999px var(--scrim)}50%{box-shadow:0 0 0 2px var(--accent),0 0 0 12px color-mix(in srgb,var(--accent) 10%,transparent),0 0 0 9999px var(--scrim)}100%{box-shadow:0 0 0 2px var(--accent),0 0 0 7px color-mix(in srgb,var(--accent) 22%,transparent),0 0 0 9999px var(--scrim)}}
 /* ================= Responsive & motion ================= */
 @media (max-width:1100px){#app{grid-template-columns:200px 1fr}#view{padding:24px 24px 56px}.plan{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.hero2{grid-template-columns:1fr}.hero-cta{flex-direction:row;justify-content:flex-start}}
@@ -293,6 +293,43 @@ button.kpi{align-items:stretch;cursor:pointer}button.kpi:hover{border-color:var(
 :root[data-motion=reduce] .tile:hover,:root[data-motion=reduce] .card:hover,:root[data-motion=reduce] button:active,:root[data-motion=reduce] #sessCard{transform:translate(-50%,0)}
 :root[data-motion=reduce] .tile:hover,:root[data-motion=reduce] .card:hover,:root[data-motion=reduce] button:active{transform:none}
 :root[data-motion=reduce] .sr-track i::after{transition:none!important}
+
+/* ================= Premium pass, round 2 ================= */
+:root{--on-ok:#062b12;--ok-fill:#1c8539;--surface-hi:rgba(255,255,255,.05);--reading:64ch}
+:root[data-theme=light]{--on-ok:#fff;--ok-fill:#1d7f36;--surface-hi:rgba(255,255,255,.75)}
+.plan li.done .n,.sum-steps .st.ok{color:var(--on-ok)}
+h2,.hero2 h3,.sum-hero h3{text-wrap:balance}.sub,.hero2 .focus{text-wrap:pretty}
+.wrap>.sub{max-width:var(--reading);line-height:1.55}
+.hero2,.sum-hero{box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow-2)}
+.plan li b{white-space:normal;overflow-wrap:anywhere;min-block-size:2.6em}
+.plan li{transition:border-color var(--dur-1) var(--ease-out),background var(--dur-1) var(--ease-out)}
+.plan li.now{cursor:pointer}.plan li.now:hover{background:var(--surface)}
+.sr-top,.hero-cta{flex-wrap:wrap}
+#sessTime,.kpi .big,.ring2 b,.sum-steps .t,#tourN{font-variant-numeric:tabular-nums}
+kbd{font:600 12px/1 var(--mono);padding:3px 6px;border-radius:6px;background:var(--surface3);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25);color:var(--tx)}
+button.kpi{transition:transform var(--dur-2) var(--ease-out),border-color var(--dur-2) var(--ease-out),box-shadow var(--dur-2) var(--ease-out)}button.kpi:hover{transform:translateY(-2px)}
+/* goal met: Next turns green so you notice it from the corner of your eye */
+#sessRail.reached #sessNext{background:var(--ok-fill);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 26%,transparent)}
+/* step card: clickable, with a thin bar that drains while it's shown */
+#sessCard{overflow:hidden}#sessCard.show{pointer-events:auto;cursor:pointer}
+#sessCard::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+#sessCard.show::after{animation:cardDrain 2.6s linear forwards}@keyframes cardDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* progress rings animate their sweep (a separate --ring property, so sliders' --p:50% stays a percentage) */
+@property --ring{syntax:"<number>";inherits:false;initial-value:0}
+.ring2{--ring:var(--p);background:conic-gradient(var(--accent) calc(var(--ring)*1%),var(--surface3) 0);animation:ringIn 640ms var(--ease-out) both}
+@keyframes ringIn{from{--ring:0}}
+/* tour: the card no longer clips its own arrow; the body scrolls instead */
+.tour-card{padding:0;overflow:visible}
+.tour-body{position:relative;max-height:calc(100vh - 26px);overflow:auto;padding:20px 22px 16px;border-radius:inherit}
+.tour-dots i{cursor:pointer}
+:root:not([data-motion=reduce]) .tour-hole:not(.none){animation:tourPulse 2.4s var(--ease-inout) 1}
+@media(max-width:900px){#app{grid-template-columns:64px minmax(0,1fr)}}
+:root[data-contrast=high] .nav[aria-current=page]{outline:1px solid var(--accent)}
+:root[data-contrast=high] button.primary{outline:1px solid var(--tx)}
+:root[data-motion=reduce] #sessCard::after{display:none}
+:root[data-motion=reduce] .ring2{animation:none}
+:root[data-motion=reduce] button.kpi:hover{transform:none}
+:root[data-motion=reduce] input[type=range]:active::-webkit-slider-thumb{transform:none}
 </style>
 </head>
 <body>
@@ -377,6 +414,7 @@ const INTERVALS=[0,10*60e3,864e5,3*864e5,7*864e5,16*864e5];
 function trial(o){const t=Date.now();o.t=t;L.trials.push(o);if(L.trials.length>4000)L.trials.splice(0,1000);
  L.days[dayKey(t)]=(L.days[dayKey(t)]||0)+1; // engagement (streak) counts any practice, games included
  if(o.dir==="tx"&&S.keyType==="keyboard")o.assisted=true;
+ if(SESS)sessionTrial(o);
  const eligible=!o.game&&!o.assisted&&o.first!==false;
  if(eligible&&o.got&&o.ch&&!o.ok&&o.ch.length===1&&o.got.length===1&&o.got!==o.ch){const c=L.conf[o.ch]||(L.conf[o.ch]={});c[o.got]=(c[o.got]||0)+1;}
  if(!eligible||!o.ch||o.ch.length!==1||!o.dir)return persist();
@@ -416,12 +454,13 @@ function hdr(){hWpm.textContent=S.wpm+" wpm";hSpc.innerHTML=`Spacing <b>${esc(sp
 
 // ================= Theme & accessibility =================
 const mq=q=>matchMedia(q).matches;
-function applyTheme(){const r=document.documentElement;const dark=S.theme==="dark"||(S.theme==="system"&&!mq("(prefers-color-scheme: light)"));
+function applyTheme(){if(window.cwt&&window.cwt.setTheme)window.cwt.setTheme(S.theme);const r=document.documentElement;const dark=S.theme==="dark"||(S.theme==="system"&&!mq("(prefers-color-scheme: light)"));
  r.dataset.theme=dark?"dark":"light";r.dataset.contrast=(S.contrast||mq("(prefers-contrast: more)"))?"high":"normal";
  r.dataset.motion=reducedMotion()?"reduce":"normal";r.dataset.transparency=(S.transparency==="reduce"||(S.transparency==="system"&&mq("(prefers-reduced-transparency: reduce)"))||S.contrast)?"reduce":"normal";}
 function reducedMotion(){return S.motion==="reduce"||(S.motion==="system"&&mq("(prefers-reduced-motion: reduce)"));}
 for(const q of["(prefers-color-scheme: light)","(prefers-reduced-motion: reduce)","(prefers-contrast: more)","(prefers-reduced-transparency: reduce)"])matchMedia(q).addEventListener("change",applyTheme);
-const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const CSSV={};const cssv=n=>CSSV[n]??(CSSV[n]=getComputedStyle(document.documentElement).getPropertyValue(n).trim()); // cached: draw loops call this every frame
+new MutationObserver(()=>{for(const k in CSSV)delete CSSV[k];}).observe(document.documentElement,{attributes:true});
 function announce(t){const s=document.getElementById("sr");s.textContent="";setTimeout(()=>s.textContent=t,30);}
 
 // ================= Audio =================
@@ -462,7 +501,7 @@ function play(text,opt={}){audio();stopPlay(true);const w=opt.wpm||S.wpm;const s
   lastOff=b;}
  const marksMs=lay.sched.map(([a0,b0])=>[(t0+a0-now0)*1000,(t0+b0-now0)*1000]);ledSchedule(marksMs,src);
  playing=true;const endMs=((lastOff||t0)-now0)*1000+RAMP*1000;const totalMs=(t0+lay.total-now0)*1000;
- playEndPerf=performance.now()+endMs; // end of the last audible mark (for latency)
+ playEndPerf=performance.now()+endMs+((AC.outputLatency||0)+(AC.baseLatency||0))*1000; // response time starts when the sound reaches the speaker // end of the last audible mark (for latency)
  return new Promise(r=>{playWaiters.push(r);playTimers.push(setTimeout(()=>{playing=false;ledPlay(false);const w=playWaiters;playWaiters=[];w.forEach(f=>f(true));},Math.max(endMs,opt.tail===false?endMs:Math.min(totalMs,endMs+120))));});}
 // one rAF loop drives the LED/tape for playback instead of two timers per mark
 let ledSched=null,ledRaf=0;function ledSchedule(m,src){ledSched={t0:performance.now(),m,src,i:0,on:false};if(!ledRaf)ledRaf=requestAnimationFrame(ledTick);}
@@ -470,7 +509,7 @@ function ledTick(){ledRaf=0;const L_=ledSched;if(!L_)return;const t=performance.
  if(L_.i>=L_.m.length){ledSched=null;return;}const on=t>=L_.m[L_.i][0];if(on!==L_.on){led(on,L_.src);L_.on=on;}ledRaf=requestAnimationFrame(ledTick);}
 function ledPlay(){if(ledSched&&ledSched.on)led(false,ledSched.src);ledSched=null;if(ledRaf){cancelAnimationFrame(ledRaf);ledRaf=0;}}
 // soft UI earcons, timbrally distinct from the CW tone
-function earcon(kind){if(!S.uiSounds)return;audio();const t=AC.currentTime+0.01;const notes=kind==="ok"?[[1760,0],[2637,.07]]:kind==="bad"?[[330,0],[262,.09]]:kind==="win"?[[1319,0],[1760,.09],[2093,.18],[2637,.27]]:[[1568,0]];
+function earcon(kind){if(!S.uiSounds||!(S.vol>0))return;audio();const t=AC.currentTime+0.01;const notes=kind==="ok"?[[1760,0],[2637,.07]]:kind==="bad"?[[330,0],[262,.09]]:kind==="win"?[[1319,0],[1760,.09],[2093,.18],[2637,.27]]:[[1568,0]];
  for(const[f,dt]of notes){const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(0.045*S.vol*2,t+dt+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dt+(kind==="bad"?0.22:0.16));o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+0.25);}}
 const good=()=>earcon("ok"),badS=()=>earcon("bad");
 function speak(t){if(!S.speak||!window.speechSynthesis)return false;const v=speechSynthesis.getVoices();if(!v.length)return false;const u=new SpeechSynthesisUtterance(t.length===1?({".":"period",",":"comma","?":"question mark","/":"slash","=":"equals"}[t]||t):t);u.rate=1.15;u.volume=Math.min(1,S.vol*1.6);speechSynthesis.cancel();speechSynthesis.speak(u);return true;}
@@ -509,7 +548,7 @@ function inputDown(ev){
  if(S.keyType==="keyboard")return true;
  showPad(r);
  if(r==="straight"){if(!pad.straight){pad.straight=true;stopPlay();straightDown();}return true;}
- if(S.keyType==="bug"){if(r==="dah"){pad.dah=true;stopPlay();straightDown();}else{pad.dit=true;runKeyer();}return true;}
+ if(S.keyType==="bug"){if(r==="dah"){if(!pad.dah&&!keyerBusy&&!sending){pad.dah=true;stopPlay();straightDown();}}else{pad.dit=true;if(!pad.dah){stopPlay();runKeyer();}}return true;} // bug: auto dits and the manual dah never overlap
  pad[r]=true;if(keyerBusy)latch[r]=true;else stopPlay();runKeyer();return true;}
 function inputUp(ev){const c=codeOf(ev);if(learnCb)return;const r=roleOf(c);if(!r)return;ev.preventDefault();
  if(r==="straight"){if(pad.straight){pad.straight=false;straightUp();}return;}
@@ -520,25 +559,28 @@ const isText=el=>!!(el&&el.closest&&el.closest("input:not([type=checkbox]):not([
 const isControl=el=>!!(el&&el.closest&&el.closest("button,a,select,input,textarea,summary,dialog,label,[role=button]"));
 let typingView=false; // a view that takes printable keys as answers
 addEventListener("keydown",e=>{
- if(learnCb){inputDown(e);return;}
+ if(learnCb){if(e.code==="Escape"){learnCb=null;e.preventDefault();toast("Paddle learning cancelled");if(curView==="settings")go("settings");return;}inputDown(e);return;}
  if(TOUR){if(TOUR.key(e))e.preventDefault();return;}
  const dlg=document.getElementById("dlg");if(dlg.open)return;
  const t=e.target,inText=isText(t);
  if(e.code==="Escape"){stopPlay();if(view.onEsc)view.onEsc();return;}
- if((e.ctrlKey||e.metaKey)&&e.code==="Slash"){e.preventDefault();shortcuts();return;}
- if((e.ctrlKey||e.metaKey)&&e.code==="Comma"){e.preventDefault();go("settings");return;}
+ if((e.ctrlKey||e.metaKey)&&e.code==="Slash"){e.preventDefault();cancelKeying();shortcuts();return;} // Ctrl is a paddle: drop the dit it started
+ if((e.ctrlKey||e.metaKey)&&e.code==="Comma"){e.preventDefault();cancelKeying();go("settings");return;}
  if(!inText&&(e.code==="PageUp"||e.code==="PageDown")){setWpm(S.wpm+(e.code==="PageUp"?1:-1));e.preventDefault();return;}
  if(e.repeat&&!inText&&roleOf(codeOf(e))){e.preventDefault();return;}
  if((e.code==="Enter"||e.code==="Space")&&isControl(t)&&!inText)return; // a focused button/checkbox gets Space/Enter, not the straight key
  const role=roleOf(codeOf(e));
  if(role&&!inText){inputDown(e);return;} // inside a text box Ctrl/[ ] stay editing keys (Ctrl+C, Ctrl+V) and never stop the test
+ // keyboard keyer: views whose keys are answers/ratings (Head 1-3, hands-free Y/N, card numbers) get them first
+ if(S.keyType==="keyboard"&&!inText&&!isControl(t)&&["icr","head","listen"].includes(curView)&&view.onKey&&view.onKey(e)){e.preventDefault();return;}
  if(S.keyType==="keyboard"&&!inText&&!isControl(t)&&!typingView&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&e.key.length===1){const ch=e.key.toUpperCase();if(MORSE[ch]){emitChar(ch,MORSE[ch],[]);play(ch);}else if(ch===" ")emitWord();e.preventDefault();return;}
  if((e.code==="Enter"||e.code==="Space")&&isControl(t)&&!inText)return; // let focused controls activate
  if(inText&&e.key.length===1)return;
  if(view.onKey&&view.onKey(e))e.preventDefault();},true);
 addEventListener("keyup",inputUp,true);
 let swallowClick=false;
-addEventListener("mousedown",e=>{if(learnCb){e.preventDefault();e.stopPropagation();swallowClick=true;learnCb(codeOf(e));return;}
+addEventListener("mousedown",e=>{if(learnCb){e.preventDefault();e.stopPropagation();swallowClick=e.button===0;learnCb(codeOf(e));return;} // right/middle buttons never fire "click", so don't wait for one
+ if(e.button===0)swallowClick=false;
  const b=e.target.closest&&e.target.closest("button");if(b&&e.button===0)e.preventDefault(); // buttons don't steal keyboard focus on click (like macOS)
  if(isControl(e.target)||!e.target.closest("#view"))return;if(e.target.closest(".chat,.fact,table,.res,.decoded,p"))return;inputDown(e);},true);
 addEventListener("click",e=>{if(swallowClick){swallowClick=false;e.preventDefault();e.stopPropagation();}},true);
@@ -581,7 +623,7 @@ const view=document.getElementById("view");
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
 function readQsoLog(){try{const v=JSON.parse(localStorage.getItem("cwt.qsolog")||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-function h(html){view.innerHTML=`<div class="wrap">${html}</div>`;}
+function h(html){view.innerHTML=`<div class="wrap">${html}</div>`;if(typeof fillRanges==="function")fillRanges(view);}
 function setWpm(w){S.wpm=Math.max(5,Math.min(50,w));if(S.eff>S.wpm)S.eff=S.wpm;save();}
 const kochSet=()=>KOCH.slice(0,S.koch+1);
 function charset(mode){switch(mode||S.mode){case"letters":return LETTERS;case"numbers":return DIGITS;case"mixed":return LETTERS+DIGITS;case"all":return LETTERS+DIGITS+PUNCT;case"custom":return(S.custom.toUpperCase().replace(/[^A-Z0-9.,?\/=]/g,"")||"E");case"koch":return kochSet();default:return LETTERS;}}
@@ -618,7 +660,7 @@ function score(target,got){const T=target.toUpperCase().replace(/\s+/g," ").trim
  let errors=0,recovered=0;{const ev=ops.map(o=>o.t);for(let k=0;k<ev.length;k++)if(ev[k]!=="ok"){while(k+1<ev.length&&ev[k+1]!=="ok")k++;errors++;if(ev[k+1]==="ok")recovered++;}}
  const wb=Math.abs(T.split(" ").length-(G?G.split(" ").length:0));
  return{pct,cer,sub,del,ins,pass90:pass(90),perChar,errors,recovered,wordBoundary:wb,html:`<span class="diff mono" aria-label="${esc(said.join(", ")||"all correct")}">${html}</span>`};}
-function recordScore(r,mode,dir="rx",extra={}){for(const p of r.perChar)trial(Object.assign({mode,dir,ch:p.ch,ok:p.ok,got:p.got},extra));}
+function recordScore(r,mode,dir="rx",extra={}){if(mode==="koch")credit("koch");for(const p of r.perChar)trial(Object.assign({mode,dir,ch:p.ch,ok:p.ok,got:p.got},extra));}
 const LEGEND=`<span class="cap">Legend: <span class="ok">A</span> correct · <span class="diff"><span class="sub">A<sup>B</sup></span></span> copied wrong · <span class="diff"><span class="del">A</span></span> missed · <span class="diff"><span class="ins">X</span></span> extra</span>`;
 
 // ================= Station helpers =================
@@ -664,7 +706,7 @@ const NAV=[
 const FOOT=[["stats","Progress"],["settings","Settings"]];
 let VIEWS={};let curView="home";
 function go(k){if(!VIEWS[k])k="home";const ae=document.activeElement;if(ae&&isText(ae)&&view.contains(ae))ae.dispatchEvent(new Event("change",{bubbles:true}));newRun();curView=k;document.querySelectorAll(".nav").forEach(b=>{if(b.dataset.k===k)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
- view.classList.remove("fade-in");void view.offsetWidth;view.classList.add("fade-in");view.scrollTop=0;VIEWS[k]();history.replaceState(null,"","#"+k);fillRanges();if(typeof sessRoute==="function")sessRoute(k);
+ view.classList.remove("fade-in");void view.offsetWidth;view.classList.add("fade-in");view.scrollTop=0;if(SESS){sessRoute(k);view.inert=!!(SESS.userPause&&k===curStep().k);}VIEWS[k]();history.replaceState(null,"","#"+k);fillRanges();
  const h2=view.querySelector("h2");if(h2){h2.tabIndex=-1;h2.focus({preventScroll:true});}wireGo();}
 function buildNav(){const mk=([k,t])=>{const b=document.createElement("button");b.className="nav";b.innerHTML=(ICON[k]||"")+`<span>${t}</span>`;b.dataset.k=k;b.title=t;b.onclick=()=>go(k);return b;};
  const navEl=document.getElementById("nav");for(const[g,items]of NAV){const d=document.createElement("div");d.className="grp";d.textContent=g;navEl.appendChild(d);items.forEach(i=>navEl.appendChild(mk(i)));}
@@ -672,36 +714,43 @@ function buildNav(){const mk=([k,t])=>{const b=document.createElement("button");
 wUp.onclick=()=>setWpm(S.wpm+1);wDn.onclick=()=>setWpm(S.wpm-1);hSpc.onclick=()=>go("settings");hKey.onclick=()=>go("settings");
 
 function fillRanges(root){(root||document).querySelectorAll('input[type=range]').forEach(r=>{const mn=+r.min||0,mx=+r.max||100;r.style.setProperty("--p",((+r.value-mn)/(mx-mn||1)*100)+"%");});}
-document.addEventListener("input",e=>{if(e.target&&e.target.type==="range")fillRanges(e.target.parentNode);});
+document.addEventListener("input",e=>{if(e.target&&e.target.type==="range")fillRanges(view);}); // whole view: one slider can clamp another
 // ================= Guided daily session =================
 function sessionPlan(){const p=[{k:"icr",t:"Warm-up review",min:2},{k:"koch",t:`Koch lesson ${S.koch}`,min:3},{k:"head",t:"Head copy",min:2},{k:"echo",t:"Paddle echo",min:2}];
  p.push(S.myCall?(S.koch>=20?{k:"qso",t:"On the air: one QSO",min:2}:{k:"call",t:"Your callsign",min:2}):{k:"listen",t:"Card game, practice mode",min:2});return p;}
 const SESS_GOAL={icr:{n:15,m:["icr"],g:"15 answers",tip:"Answer the moment you recognise the sound. Speed matters more than perfection."},
- koch:{n:25,m:["koch"],g:"One copy run",tip:"Keep writing when you miss one. Never stop to think."},
- head:{n:4,m:["head","span"],g:"4 words",tip:"Hold the whole word in your head, then type it."},
+ koch:{n:1,m:["koch"],g:"One copy run",tip:"Keep writing when you miss one. Never stop to think."},
+ head:{n:4,m:["head","span"],g:"4 words",tip:"Listen, then rate the word or type the sequence."},
  echo:{n:6,m:["echo"],g:"6 echoes",tip:"Listen, then key it back. Rhythm beats speed."},
  call:{n:0,m:[],g:"2 minutes",tip:"Your own call should feel like one sound, not letters."},
  qso:{n:1,m:["qso"],g:"One contact",tip:"Copy the call first. The rest of the exchange is predictable."},
  listen:{n:10,m:["cards"],g:"10 cards",tip:"Pick on the sound, not by counting dits."}};
 function sessDone(v){return typeof v==="number"?true:!!(v&&v.completed);}
-let SESS=null,sessTick=null,SUMMARY=null,cardT=null;
+let SESS=null,sessTick=null,SUMMARY=null,cardT=null,dueQueue=null;
 const fmtClock=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
-function startSession(){if(SESS){SESS.paused=false;SESS.userPause=false;go(SESS.plan[SESS.i].k);return;}
- SESS={plan:sessionPlan().map(x=>({...x,...SESS_GOAL[x.k],ms:0,state:"todo",start:0,reached:false})),i:0,t0:Date.now(),last:performance.now(),paused:false,userPause:false,chimed:false};
+function startSession(){if(SESS){SESS.paused=false;SESS.userPause=false;SESS.last=performance.now();view.inert=false;go(SESS.plan[SESS.i].k);renderRail(true);return;}
+ SESS={plan:sessionPlan().map(x=>({...x,...SESS_GOAL[x.k],ms:0,units:0,state:"todo",start:0,reached:false})),rows:[],i:0,t0:Date.now(),last:performance.now(),paused:false,userPause:false,chimed:false};
  enterStep(null);clearInterval(sessTick);sessTick=setInterval(sessTickFn,500);}
 function curStep(){return SESS&&SESS.plan[SESS.i];}
-function stepTrials(x){if(!x.start||!x.m.length)return 0;let n=0;for(let j=L.trials.length-1;j>=0;j--){const t=L.trials[j];if(t.t<x.start)break;if(x.m.includes(t.mode))n++;}return n;}
+// Goals count whole activities the session owns (one Koch run, one echo, one logged contact), not per-letter log rows,
+// and only while you're actually on the step: not paused, not on another screen, window visible.
+function sessionActive(k){const x=curStep();return !!(x&&x.k===k&&curView===k&&!SESS.paused&&!SESS.userPause&&!document.hidden);}
+function credit(k,n=1){if(sessionActive(k))curStep().units+=n;}
+function stepTrials(x){return x.units||0;}
+function sessionTrial(o){const x=curStep();if(!x||!sessionActive(x.k))return;
+ if(o.mode==="icr"&&!o.assisted)credit("icr");if(o.mode==="head")credit("head");if(o.mode==="span")credit("head",o.n||1);if(o.mode==="cards")credit("listen");
+ SESS.rows.push(o);}
 function stepFrac(x){const tf=x.ms/(x.min*60000);const gf=x.n?stepTrials(x)/x.n:tf;return Math.min(1,Math.max(gf,x.n?0:tf));}
-function enterStep(prev){const x=curStep();x.state="now";x.start=Date.now();SESS.chimed=false;SESS.paused=false;SESS.last=performance.now();
+function enterStep(prev){const x=curStep();x.state="now";x.start=Date.now();SESS.chimed=false;SESS.paused=false;SESS.userPause=false;view.inert=false;SESS.last=performance.now();
  go(x.k);showStepCard(prev,x);renderRail(true);}
 function showStepCard(prev,x){const c=sessCard;clearTimeout(cardT);
  c.innerHTML=`${prev?`<div class="prev"${prev.state==="done"?"":' style="color:var(--tx3)"'}>${prev.state==="done"?"✓ Done":"Skipped"}: ${esc(prev.t)}</div>`:""}<div class="k">Step ${SESS.i+1} of ${SESS.plan.length} · ${x.min} min</div><b>${esc(x.t)}</b><p>Goal: ${esc(x.g)}. ${esc(x.tip)}</p>`;
- c.classList.add("show");cardT=setTimeout(()=>c.classList.remove("show"),reducedMotion()?2200:2600);}
+ announce(`Step ${SESS.i+1} of ${SESS.plan.length}: ${x.t}. Goal: ${x.g}.`);c.classList.add("show");cardT=setTimeout(()=>c.classList.remove("show"),reducedMotion()?2200:2600);}
 sessCard.onclick=()=>sessCard.classList.remove("show");
 function sessTickFn(){if(!SESS)return;const now=performance.now(),dt=now-SESS.last;SESS.last=now;const x=curStep();
- const active=!SESS.paused&&!SESS.userPause&&!document.hidden&&curView===x.k;if(active)x.ms+=Math.min(dt,2000);
- if(!x.reached&&stepFrac(x)>=1&&(x.n?true:x.ms>=x.min*60000)){x.reached=true;earconOK();announce(`Goal reached for ${x.t}. Press Next when you're ready.`);}
- if(!SESS.chimed&&x.ms>=x.min*60000){SESS.chimed=true;if(!x.reached)announce("Time's up. Finish this round, then press Next.");}
+ const active=sessionActive(x.k);if(active)x.ms+=Math.min(dt,2000);
+ if(active&&!x.reached&&stepFrac(x)>=1&&(x.n?true:x.ms>=x.min*60000)){x.reached=true;earconOK();announce(`Goal reached for ${x.t}. Press Next when you're ready.`);}
+ if(active&&!SESS.chimed&&x.ms>=x.min*60000){SESS.chimed=true;if(!x.reached)announce("Time's up. Finish this round, then press Next.");}
  renderRail(false);}
 function earconOK(){try{if(typeof earcon==="function")earcon("ok");}catch(e){}}
 function renderRail(full){const r=sessRail;if(!SESS){r.classList.remove("on");document.body.classList.remove("in-sess");return;}
@@ -709,34 +758,39 @@ function renderRail(full){const r=sessRail;if(!SESS){r.classList.remove("on");do
  const paused=SESS.paused||SESS.userPause;r.classList.toggle("paused",paused);r.classList.toggle("reached",x.reached);
  if(full){sessTxt.innerHTML=`${SESS.i+1} of ${SESS.plan.length} · ${esc(x.t)} <span>· Goal: ${esc(x.g)}</span>`;sessNext.textContent=SESS.i===SESS.plan.length-1?"Finish":"Next";
   sessTrack.innerHTML=SESS.plan.map(p=>`<i class="${p.state==="done"||p.state==="skipped"?p.state:""}"></i>`).join("");}
- sessPause.textContent=SESS.userPause?"Resume":SESS.paused?"Back to step":"Pause";
+ sessPause.textContent=SESS.userPause||SESS.paused?"Resume step":"Pause";
  const left=x.min*60000-x.ms;sessTime.textContent=SESS.paused&&!SESS.userPause?"Paused":SESS.userPause?"Paused · "+fmtClock(left):x.reached?"Goal met ✓":left>0?fmtClock(left)+" left":"Finish round";
  const seg=sessTrack.children[SESS.i];if(seg)seg.style.setProperty("--f",stepFrac(x).toFixed(3));}
 function sessRoute(k){if(!SESS)return;if(k==="summary")return;const x=curStep();const off=k!==x.k;if(SESS.paused!==off){SESS.paused=off;renderRail(true);if(off)announce("Today's practice paused.");}}
-sessPause.onclick=()=>{if(!SESS)return;if(SESS.paused){go(curStep().k);return;}SESS.userPause=!SESS.userPause;if(SESS.userPause)newRun();else go(curStep().k);renderRail(false);};
+sessPause.onclick=()=>{if(!SESS)return;
+ if(SESS.paused||SESS.userPause){SESS.userPause=false;SESS.paused=false;SESS.last=performance.now();view.inert=false;go(curStep().k);} // one click always resumes (restarts the round)
+ else{SESS.userPause=true;newRun();view.inert=true;}
+ renderRail(true);};
+document.addEventListener("visibilitychange",()=>{if(!SESS)return;SESS.last=performance.now();if(document.hidden&&!SESS.userPause&&!SESS.paused)sessPause.onclick();});
 sessNext.onclick=()=>{if(!SESS)return;const x=curStep();x.state=x.reached||stepFrac(x)>=1?"done":"skipped";if(x.state==="done")x.reached=true;
  if(SESS.i<SESS.plan.length-1){SESS.i++;enterStep(x);}else finishSession();};
-sessEnd.onclick=async()=>{if(!SESS)return;const any=SESS.plan.some(p=>p.state==="done")||curStep().reached;
+sessEnd.onclick=async()=>{if(!SESS)return;{const st=curStep();if(stepFrac(st)>=1&&(st.n||st.ms>=st.min*60000))st.reached=true;}const any=SESS.plan.some(p=>p.state==="done")||curStep().reached;
  if(!(await ask("End today's practice?",any?"Your finished steps are kept and you'll see a summary.":"Nothing is finished yet, so this session won't count.","End session")))return;
  const x=curStep();x.state=x.reached?"done":"skipped";if(any)finishSession();else{endQuiet();go("home");}};
-function endQuiet(){clearInterval(sessTick);SESS=null;sessCard.classList.remove("show");renderRail();}
+function endQuiet(){clearInterval(sessTick);clearTimeout(cardT);SESS=null;view.inert=false;sessCard.classList.remove("show");renderRail();}
 function finishSession(){const P=SESS;const done=P.plan.filter(p=>p.state==="done").length;const completed=done>=3;
- const tr=L.trials.filter(t=>t.t>=P.t0);const rx=tr.filter(t=>!t.game&&!t.assisted);const ok=rx.filter(t=>t.ok).length;
+ const tr=P.rows;const rx=tr.filter(t=>!t.game&&!t.assisted&&t.first!==false&&t.dir==="rx"&&t.ch&&t.ch.length===1);const ok=rx.filter(t=>t.ok).length;
  const lat=tr.filter(t=>t.mode==="icr"&&t.ok&&t.ms>0).map(t=>t.ms).sort((a,b)=>a-b);const med=lat.length?lat[lat.length>>1]:0;
  const actMs=P.plan.reduce((a,p)=>a+p.ms,0);const activeMin=actMs?Math.max(1,Math.round(actMs/60000)):0;
  const prev=L.sessions[dayKey()];const already=sessDone(prev);
- L.sessions[dayKey()]={completed:completed||already,activeMin:activeMin+(prev&&prev.activeMin||0),steps:P.plan.map(p=>({k:p.k,state:p.state,ms:Math.round(p.ms)}))};persist();
- SUMMARY={completed,done,total:P.plan.length,activeMin,attempts:tr.length,acc:rx.length?Math.round(ok/rx.length*100):null,med,uniq:new Set(tr.map(t=>t.ch).filter(Boolean)).size,steps:P.plan.map(p=>({t:p.t,state:p.state,ms:p.ms}))};
- endQuiet();go("summary");if(completed){confetti();earconOK();}}
+ const snapshot=P.plan.map(p=>({k:p.k,t:p.t,min:p.min,state:p.state,ms:Math.round(p.ms)}));
+ L.sessions[dayKey()]={completed:completed||already,activeMin:activeMin+(prev&&prev.activeMin||0),steps:already&&!completed&&prev&&prev.steps?prev.steps:snapshot};persist();
+ SUMMARY={completed,already,rxN:rx.length,done,total:P.plan.length,activeMin,attempts:tr.length,acc:rx.length?Math.round(ok/rx.length*100):null,med,uniq:new Set(tr.map(t=>t.ch).filter(Boolean)).size,steps:P.plan.map(p=>({t:p.t,state:p.state,ms:p.ms}))};
+ endQuiet();go("summary");if(completed)confetti();}
 function endSession(done){if(!SESS)return;if(done)finishSession();else{endQuiet();go("home");}}
-function vSummary(){const m=SUMMARY;if(!m){go("home");return;}const st=streak();const nx=dueItems(kochSet()).length;
+function vSummary(){const m=SUMMARY;if(!m){setTimeout(()=>go("home"));return;}const st=streak();const nx=dueItems(kochSet()).length;
  const nextDue=(()=>{let t=Infinity;for(const c of kochSet()){const b=L.rx[c];if(b&&b.n&&b.due)t=Math.min(t,b.due);}return t===Infinity?null:t;})();
- h(`<h2>${m.completed?"Today's practice is done":"Session saved"}</h2><p class="sub">${m.completed?"That's the habit that builds real copy. See you tomorrow.":"You finished "+m.done+" of "+m.total+" steps. Finish at least 3 for the day to count."}</p>
+ h(`<h2>${m.completed?"Today's practice is done":"Session saved"}</h2><p class="sub">${m.completed?"That's the habit that builds real copy. See you tomorrow.":(m.already?"You finished "+m.done+" of "+m.total+" steps. Today already counts toward your streak.":"You finished "+m.done+" of "+m.total+" steps. Finish at least 3 for the day to count.")}</p>
 <div class="sum-hero${m.completed?"":" partial"}"><div class="ring2" style="--p:${Math.round(m.done/m.total*100)}"><div><div><b>${m.done}/${m.total}</b><small>steps</small></div></div></div>
  <div style="flex:1;min-width:240px"><div class="eyebrow cap" style="color:var(--${m.completed?"ok":"tx3"})">${m.completed?"STREAK · "+st+(st===1?" DAY":" DAYS"):"NOT COUNTED YET"}</div>
  <ul class="sum-steps">${m.steps.map((x,j)=>`<li><span class="st ${x.state==="done"?"ok":""}">${x.state==="done"?"✓":j+1}</span>${esc(x.t)}${x.state==="skipped"?' <span class="cap">skipped</span>':""}<span class="t">${fmtClock(x.ms)}</span></li>`).join("")}</ul></div></div>
 <div class="kpis"><div class="kpi"><span class="lbl">Active time</span><span class="big">${m.activeMin}<small>min</small></span><span class="hint">Only time spent on each step counts</span></div>
- <div class="kpi"><span class="lbl">Accuracy</span><span class="big">${m.acc==null?"—":m.acc+"<small>%</small>"}</span><span class="hint">${m.attempts} attempts · ${m.uniq} different characters</span></div>
+ <div class="kpi"><span class="lbl">Receive accuracy</span><span class="big">${m.acc==null?"—":m.acc+"<small>%</small>"}</span><span class="hint">${m.rxN} scored letters · ${m.uniq} different characters</span></div>
  <div class="kpi"><span class="lbl">Recognition speed</span><span class="big">${m.med?m.med+"<small>ms</small>":"—"}</span><span class="hint">${nx?nx+" sounds due now":nextDue?"Next review "+fmtDue(nextDue).replace(/<[^>]+>/g,""):"Median correct answer time"}</span></div></div>
 <div class="row" style="margin-top:22px;gap:10px"><button class="primary cta" id="sumHome">Back to Today</button><button data-go="stats">View progress</button></div>`);
  sumHome.onclick=()=>go("home");}
@@ -759,12 +813,12 @@ function vWelcome(){let step=0;const goal={v:S.goal||"learn"};
    <div class="row"><input type="text" class="mono" id="wC" placeholder="Callsign" value="${esc(S.myCall)}" style="width:170px;font-size:18px;text-transform:uppercase" aria-label="Callsign"><input type="text" id="wS" placeholder="State" value="${esc(S.myState)}" style="width:80px;text-transform:uppercase" aria-label="State"></div>
    <h3>Already know some code?</h3><p class="cap">Start the Koch course at a later lesson. Lesson 1 is K and M; each lesson adds one character.</p>
    <div class="row"><input type="range" id="wK" min="1" max="40" value="${S.koch}" aria-label="Starting lesson"><span class="val" id="wKv">Lesson ${S.koch}</span><span class="mono mu" id="wKc"></span></div>`];
- function render(){h(`<div style="max-width:720px;margin:4vh auto 0">${steps[step]()}<div class="row" style="margin-top:28px"><span class="cap">Step ${step+1} of ${steps.length}</span><span class="spacer"></span>${step?'<button id="wBack">Back</button>':""}<button class="primary big" id="wNext">${step===steps.length-1?"Start my first lesson":"Continue"}</button></div></div>`);
+ function render(){newRun();h(`<div style="max-width:720px;margin:4vh auto 0">${steps[step]()}<div class="row" style="margin-top:28px"><span class="cap">Step ${step+1} of ${steps.length}</span><span class="spacer"></span>${step?'<button id="wBack">Back</button>':""}<button class="primary big" id="wNext">${step===steps.length-1?"Start my first lesson":"Continue"}</button></div></div>`);
   if(step===0)onSeg("wGoal",v=>goal.v=v);
   if(step===1){view.querySelectorAll("[data-aud]").forEach(b=>b.onclick=()=>{const p=PRESETS[b.dataset.aud];play("KM MK KMM",{wpm:p.wpm,eff:p.eff,spacing:p.spacing});});
    view.querySelectorAll("input[name=pr]").forEach(r=>r.onchange=()=>{const p=PRESETS[r.value];Object.assign(S,{preset:r.value,wpm:p.wpm,eff:p.eff,spacing:p.spacing});save();});}
   if(step===2){wT.oninput=()=>{S.tone=+wT.value;wTv.textContent=S.tone+" Hz";setTone();save();};wV.oninput=()=>{S.vol=+wV.value;wVv.textContent=Math.round(S.vol*100)+"%";setTone();save();};wPlay.onclick=()=>play("CQ CQ");}
-  if(step===3){wKey.value=["iambicA","iambicB","straight","bug"].includes(S.keyType)?S.keyType:"iambicB";wKey.onchange=()=>{S.keyType=wKey.value;save();};
+  if(step===3){wKey.value=["iambicA","iambicB","straight","bug"].includes(S.keyType)?S.keyType:"iambicB";wKey.onchange=()=>{S.keyType=wKey.value;sUnit=null;save();};
    const learn=(role,btn)=>{lMsg.innerHTML=`<span class="warn">Press your ${role} paddle now…</span>`;setTimeout(()=>{learnCb=c=>{learnCb=null;for(const r in S.bind)S.bind[r]=S.bind[r].filter(x=>x!==c);S.bind[role]=[c,...S.bind[role]];save();lMsg.innerHTML=`<span class="ok">Saved ${esc(bindName(c))} as ${role}.</span> dit: <b>${bindName(S.bind.dit[0])}</b> · dah: <b>${bindName(S.bind.dah[0])}</b>`;};},0);};
    lDit.onclick=()=>learn("dit",lDit);lDah.onclick=()=>learn("dah",lDah);onChar=ch=>{decoded.textContent+=ch;};onWord=()=>{if(!decoded.textContent.endsWith(" "))decoded.textContent+=" ";};}
   if(step===4){const u=()=>{wKv.textContent="Lesson "+wK.value;wKc.textContent=KOCH.slice(0,+wK.value+1);};u();wK.oninput=u;}
@@ -774,17 +828,18 @@ function vWelcome(){let step=0;const goal={v:S.goal||"learn"};
 
 // ================= Home (Today) =================
 function vHome(){if(!S.onboarded)return vWelcome();const hr=new Date().getHours();const greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
- const done=sessDone(L.sessions[dayKey()]);const due=dueItems(kochSet()).length;const live=SESS;const plan=live?SESS.plan:sessionPlan();const mins=plan.reduce((a,s)=>a+s.min,0);const st=streak();
+ const saved=L.sessions[dayKey()];const done=sessDone(saved);const due=dueItems(kochSet()).length;const live=SESS;
+ const base=sessionPlan();const plan=live?SESS.plan:saved&&Array.isArray(saved.steps)&&saved.steps.length?saved.steps.map((x,i)=>({...base[i],...x})):base;const mins=plan.reduce((a,s)=>a+s.min,0);const st=streak();
  const lastB=L.bench[L.bench.length-1];const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(!!L.days[dayKey(d.getTime())]);}
- const nDone=live?plan.filter(p=>p.state==="done").length:done?plan.length:0;const pct=Math.round(nDone/plan.length*100);
+ const nDone=plan.filter(p=>p.state==="done").length;const pct=Math.round(nDone/plan.length*100);
  const date=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
  const cta=live?`Resume step ${SESS.i+1}`:done?"Practice again":"Start today's practice";
  const title=live?(SESS.paused||SESS.userPause?"Paused. Pick up where you left off.":"In progress"):done?"Nice work. Come back tomorrow to keep your streak.":"Warm up, learn, copy, send, then use it.";
  h(`<div class="today-head"><div><div class="date">${esc(date)}</div><h2>${greet}${S.myCall?", "+esc(S.myCall):""}</h2></div></div>
 <section class="hero2" aria-label="Today's practice"><div style="min-width:0"><div class="eyebrow">${live?"Today's practice · step "+(SESS.i+1)+" of "+plan.length:done?"Completed today":"Today's practice"}</div>
  <h3>${title}</h3><p class="focus">${plan.length} steps · about ${mins} min · ${due?due+" due for review":"nothing due"} · Lesson ${S.koch}</p>
- <ol class="plan">${plan.map((x,j)=>{const c=live?(j===SESS.i?"now":x.state==="done"?"done":x.state==="skipped"?"skipped":""):done?"done":"";return `<li class="${c}"><span class="n">${c==="done"?"✓":j+1}</span><b title="${esc(x.t)}">${esc(x.t)}</b><span>${x.min} min</span></li>`;}).join("")}</ol></div>
- <div class="hero-cta"><div class="ring2" style="--p:${pct}" aria-label="${nDone} of ${plan.length} steps done"><div><div><b>${nDone}/${plan.length}</b><small>today</small></div></div></div>
+ <ol class="plan">${plan.map((x,j)=>{const c=live&&j===SESS.i?"now":x.state==="done"?"done":x.state==="skipped"?"skipped":"";return `<li class="${c}"><span class="n">${c==="done"?"✓":j+1}</span><b title="${esc(x.t)}">${esc(x.t)}</b><span>${x.min} min</span></li>`;}).join("")}</ol></div>
+ <div class="hero-cta"><div class="ring2" style="--p:${pct}" aria-label="${nDone} of ${plan.length} steps done"><div><div>${done&&!nDone?`<b>✓</b><small>day complete</small>`:`<b>${nDone}/${plan.length}</b><small>today</small>`}</div></div></div>
  <button class="primary cta" id="hStart">${cta}</button><button class="ghost btn-sm" data-go="koch">Continue Koch lesson ${S.koch}</button></div></section>
 <div class="kpis"><div class="kpi"><span class="lbl">Streak</span><span class="big">${st}<small>${st===1?"day":"days"}</small></span><div class="days" aria-label="Practice in the last 14 days, today last">${days.map(d=>`<i class="${d?"on":""}"></i>`).join("")}</div></div>
  <button class="kpi" id="hDue"><span class="lbl">Due for review</span><span class="big">${due}<small>sounds</small></span><span class="hint">${due?"Review them now in Instant Recognition →":"Nothing due. You're up to date."}</span></button>
@@ -792,42 +847,45 @@ function vHome(){if(!S.onboarded)return vWelcome();const hr=new Date().getHours(
 <div class="section-h"><h3>Everything else</h3><span>Pick any drill. It all counts toward your stats.</span></div><div class="cols">
 ${[["icr","Instant Recognition","Hear a sound, answer instantly. Measures how fast you recognise each letter."],["head","Head Copy","Words and word chains, copied in your head."],["call","My Callsign","Make your call automatic and pick it out of a pile-up."],["qso","QSO Simulator","Activate a park or hunt one: full POTA exchange."],["echo","Echo","Hear it, key it back on your paddle."],["listen","Card Game","Pick the right card. Practice or arcade."]].map(([k,t,d])=>`<button class="tile" data-go="${k}"><b><span class="ti">${ICON[k]}</span>${t}</b>${d}</button>`).join("")}</div>
 <p class="cap" style="margin-top:22px">Paddle: dit <b>${esc(bindName(S.bind.dit[0]))}</b> · dah <b>${esc(bindName(S.bind.dah[0]))}</b> · <a href="#settings" id="hKeys">change</a> · <a href="#" id="hTour">Take the tour</a> · Press <kbd>Ctrl</kbd>+<kbd>/</kbd> for shortcuts</p>`);
- hStart.onclick=startSession;hDue.onclick=()=>go("icr");hBench.onclick=()=>{S._bench=true;go("icr");};hKeys.onclick=e=>{e.preventDefault();go("settings");};hTour.onclick=e=>{e.preventDefault();startTour();};
+ hStart.onclick=startSession;view.querySelectorAll(".plan li.now").forEach(li=>li.onclick=startSession);hDue.onclick=()=>{dueQueue=dueItems(kochSet());go("icr");};hBench.onclick=()=>{S._bench=true;go("icr");};hKeys.onclick=e=>{e.preventDefault();go("settings");};hTour.onclick=e=>{e.preventDefault();startTour();};
  if(!S.tourDone)setTimeout(()=>{if(curView==="home"&&!TOUR&&!S.tourDone&&S.onboarded&&!SESS)startTour();},reducedMotion()?150:700);}
 
 // ================= Instant Recognition (code-voice) =================
 function vIcr(){const id=newRun();const bench=!!S._bench;S._bench=false;
- let target="",t0=0,answered=true,n=0,ok=0,lats=[],timer=null,benchQ=[],benchRes=[],pair=null,nonce=0,running=false,rated=true,graded=0;
+ let target="",t0=0,answered=true,n=0,ok=0,lats=[],timer=null,benchQ=[],benchRes=[],pair=null,nonce=0,running=false,rated=true,graded=0,replayed=false;
+ const review=bench?null:dueQueue;dueQueue=null;let source=review&&review.length?"koch":S.icrSet;
  const input=bench?"keys":S.icrInput;
  h(`<h2>${bench?"Benchmark":"Instant Recognition"}</h2><p class="sub">${bench?"20 characters from the letters you know, no hints, no weighting. Answer by typing the letter. Your result is saved so you can see real progress over time.":"Hear a sound and answer as fast as you can. You'll see and hear the answer right away. Speed matters as much as accuracy, because instant recognition is what lets you copy at speed. Nothing is shown as dots and dashes."}</p>
-${bench?"":`<div class="row">${seg("iSet",[["koch","Koch set"],["letters","Letters"],["numbers","Numbers"],["all","All"],["contrast","Confusable pairs"]],S.icrSet,"Characters")}<span class="spacer"></span>${seg("iIn",[["keys","Type it"],["paddle","Key it"],["free","Hands-free"]],input,"Answer with")}</div>`}
+${bench?"":`<div class="row">${seg("iSet",[["koch","Koch set"],["letters","Letters"],["numbers","Numbers"],["all","All"],["contrast","Confusable pairs"]],source,"Characters")}<span class="spacer"></span>${seg("iIn",[["keys","Type it"],["paddle","Key it"],["free","Hands-free"]],input,"Answer with")}</div>`}
 <div class="box"><div class="stage"><div class="cap" id="iHint">Press Start or Space</div><div class="huge" id="iBig" aria-live="polite"></div><div class="res" id="iRes"></div></div>
 <div class="row" style="justify-content:center"><button class="primary big" id="iGo">Start</button><button id="iRep" title="Replay (R)">Replay</button></div></div>
 <div class="cols"><div class="box flat" style="margin:0"><div class="metric"><b id="iAcc">—</b><span>accuracy this run</span></div></div><div class="box flat" style="margin:0"><div class="metric"><b id="iLat">—</b><span>median response</span></div></div><div class="box flat" style="margin:0"><div class="metric"><b id="iN">0</b><span>${bench?"of 20":"answered"}</span></div></div></div>
 <p class="cap">Response time is measured from the end of the sound. It includes typing or keying, so compare it with your own history, not with other people.</p>`);
- if(!bench){onSeg("iSet",v=>{S.icrSet=v;save();});onSeg("iIn",v=>{S.icrInput=v;save();go("icr");});}
+ if(!bench){onSeg("iSet",v=>{source=S.icrSet=v;if(review)review.length=0;pair=null;save();});onSeg("iIn",v=>{S.icrInput=v;save();go("icr");});}
  typingView=input==="keys";
  if(bench){const set=kochSet();for(let i=0;i<20;i++)benchQ.push(rnd(set));}
  const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0;};
  const myMed=medianLat(input==="paddle"?"latP":"lat");
- function pick(){if(bench)return benchQ[n];const set=S.icrSet==="contrast"?kochSet():charset(S.icrSet);
-  if(S.icrSet==="contrast"){if(!pair||Math.random()<.25){const tc=topConfusions(12).filter(([a,b])=>set.includes(a)&&set.includes(b));
+ function pick(){if(bench)return benchQ[n];if(review&&review.length)return review.shift();const set=source==="contrast"?kochSet():charset(source);
+  if(source==="contrast"){if(!pair||Math.random()<.25){const tc=topConfusions(12).filter(([a,b])=>set.includes(a)&&set.includes(b));
     pair=tc.length?rnd(tc).slice(0,2):(()=>{const a=weighted(set);const c=confusers(a,set,1);return[a,c[0]||rnd(set)];})();}return rnd(pair);}
   const due=dueItems(set);return due.length&&Math.random()<.5?rnd(due):weighted(set);}
- async function next(){if(id!==runId)return;if(bench&&n>=20)return finishBench();clearTimeout(timer);const my=++nonce;running=true;target=pick();answered=true;rated=true;iBig.textContent="";iBig.className="huge";iRes.textContent="";
+ async function next(){if(id!==runId)return;if(bench&&n>=20)return finishBench();clearTimeout(timer);const my=++nonce;running=true;target=pick();replayed=false;answered=true;rated=true;iBig.textContent="";iBig.className="huge";iRes.textContent="";
   iHint.textContent=input==="keys"?"Type the letter you hear":input==="paddle"?"Key the letter you hear":"Say it in your head…";iGo.textContent="Stop";
-  const played=await play(target,{tail:false});if(id!==runId||my!==nonce||!running)return;t0=playEndPerf;answered=false;if(input==="paddle")firstMark=0;
-  if(input==="free")timer=setTimeout(()=>{if(my===nonce)reveal(null,0,true);},Math.max(700,1100-Math.min(400,n*10)));else timer=setTimeout(()=>{if(my===nonce)answer("",4000);},4000);}
+  const played=await play(target,{tail:false});if(id!==runId||my!==nonce||!running)return;if(!played){pause();return;}armAnswer(my);}
+ function armAnswer(my){if(id!==runId||my!==nonce||!running)return;t0=playEndPerf;answered=false;if(input==="paddle")firstMark=0;clearTimeout(timer);
+  const ok_=()=>id===runId&&my===nonce&&running;
+  if(input==="free")timer=setTimeout(()=>{if(ok_())reveal(null,0,true);},Math.max(700,1100-Math.min(400,n*10)));else timer=setTimeout(()=>{if(ok_())answer("",4000);},4000);}
  function answer(got,ms){if(answered||id!==runId)return;answered=true;clearTimeout(timer);const right=got===target;n++;if(right){ok++;lats.push(ms);}
-  trial({mode:bench?"bench":"icr",dir:"rx",ch:target,got,ok:right,ms:right?ms:0,input,first:true,assisted:bench});
+  trial({mode:bench?"bench":"icr",dir:"rx",ch:target,got,ok:right,ms:right?ms:0,input,first:!replayed,assisted:bench||replayed});
   if(bench){benchRes.push({ch:target,ok:right,ms});iBig.textContent="•";iRes.textContent="";upd(true);const my=nonce;timer=setTimeout(()=>{if(my===nonce&&running)next();},350);return;}
   reveal(got,ms,false);}
- async function reveal(got,ms,free){answered=true;const my=nonce;const right=free||got===target;iBig.textContent=target;iBig.className="huge "+(free?"":right?"ok":"bad");
+ async function reveal(got,ms,free){if(id!==runId||!running)return;answered=true;const my=nonce;const right=free||got===target;iBig.textContent=target;iBig.className="huge "+(free?"":right?"ok":"bad");
   if(free){iRes.innerHTML="Did you get it? <kbd>Y</kbd> yes · <kbd>N</kbd> no (or just keep going)";rated=false;}
   else if(right){const tag=myMed?(ms<myMed*0.85?`<span class="pill g">faster than usual</span>`:ms>myMed*1.25?`<span class="pill o">slower than usual</span>`:`<span class="pill">your usual pace</span>`):"";iRes.innerHTML=`<span class="ok">✓</span> ${Math.round(ms)} ms ${tag}`;good();}
   else{iRes.innerHTML=got?`<span class="bad">✕</span> You answered <b class="mono">${esc(got)}</b>. Listen again:`:`<span class="bad">No answer.</span> Listen again:`;badS();}
   upd();speak(target);
-  if(!right&&!free){await sleep(700);if(id!==runId||my!==nonce)return;await play(target);await sleep(500);}else await sleep(free?1300:550);
+  if(!right&&!free){await sleep(700);if(id!==runId||my!==nonce||!running)return;if(!await play(target)||id!==runId||my!==nonce)return;await sleep(500);}else await sleep(free?1300:550);
   if(id===runId&&my===nonce&&running)next();}
  function upd(hide){const den=input==="free"?graded:n;iAcc.textContent=bench?"—":den?Math.round(100*ok/den)+"%":"—";iLat.textContent=lats.length?Math.round(med(lats))+" ms":"—";iN.textContent=n;}
  function finishBench(){const acc=Math.round(100*benchRes.filter(x=>x.ok).length/20),m=Math.round(med(benchRes.filter(x=>x.ok).map(x=>x.ms)));
@@ -835,12 +893,16 @@ ${bench?"":`<div class="row">${seg("iSet",[["koch","Koch set"],["letters","Lette
   const miss=benchRes.filter(x=>!x.ok).map(x=>x.ch);iRes.innerHTML=`Median response ${m} ms.${miss.length?` Missed: <span class="mono">${esc(miss.join(" "))}</span>`:" No misses."}`;earcon("win");announce(`Benchmark ${acc} percent`);}
  const pause=()=>{running=false;nonce++;iGo.textContent="Start";answered=true;rated=true;clearTimeout(timer);stopPlay();iHint.textContent="Paused";};
  iGo.onclick=()=>{if(iGo.textContent==="Stop"){pause();return;}if(iGo.textContent==="Done")return go("stats");next();};
- iRep.onclick=()=>{if(!target||bench)return;if(!answered){answered=true;clearTimeout(timer);trial({mode:"icr",dir:"rx",ch:target,ok:false,assisted:true});}play(target);}; // replay before answering = not a first attempt
+ iRep.onclick=async()=>{if(!target||bench||id!==runId)return;
+  if(!running||answered){play(target);return;} // after the answer: just listen again
+  // replay before answering: the answer that follows still counts, but as assisted (not a first attempt)
+  replayed=true;answered=true;clearTimeout(timer);const my=++nonce;
+  if(await play(target,{tail:false}))armAnswer(my);else if(id===runId&&my===nonce)pause();};
  let firstMark=0;if(input==="paddle"){onMarkStart=t=>{if(!answered&&!firstMark)firstMark=performance.now();};onChar=ch=>{if(answered)return;const ms=(firstMark||performance.now())-t0;firstMark=0;answer(ch,ms);};}
- view.onKey=e=>{const k=e.key.toUpperCase();
+ view.onKey=e=>{if(e.ctrlKey||e.altKey||e.metaKey)return false;const k=e.key.toUpperCase();
   if(e.code==="Space"&&answered&&iGo.textContent!=="Stop"&&iGo.textContent!=="Done"){next();return true;}
   if(e.code==="KeyR"&&(answered||input!=="keys")){iRep.click();return true;}
-  if(input==="free"&&!rated&&(e.code==="KeyY"||e.code==="KeyN")){rated=true;graded++;n++;trial({mode:"icr",dir:"rx",ch:target,ok:e.code==="KeyY",input:"self",first:true});if(e.code==="KeyY")ok++;upd();return true;}
+  if(input==="free"&&!rated&&(e.code==="KeyY"||e.code==="KeyN")){rated=true;graded++;n++;trial({mode:"icr",dir:"rx",ch:target,ok:e.code==="KeyY",input:"self",first:!replayed,assisted:replayed});if(e.code==="KeyY")ok++;upd();return true;}
   if(input==="keys"&&!answered&&k.length===1&&(MORSE[k])){answer(k,performance.now()-t0);return true;}
   return false;};
  view.onEsc=()=>{if(iGo.textContent==="Stop")pause();};}
@@ -905,14 +967,15 @@ function vKoch(){const id=newRun();let text="",checked=false,assisted=false;
 <div class="row"><button class="primary" id="kChk">Check (Enter)</button><button id="kRep">Replay (assisted)</button></div><div class="res" id="kRes" aria-live="polite"></div></div>`);
  onSeg("kG",v=>{S.kochGroups=+v;save();});
  kLearn.onclick=learn;kGo.onclick=start;kChk.onclick=check;kRep.onclick=()=>{if(text){assisted=true;play(text);}};kIn.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check();}};kPrev.onclick=()=>{S.koch=Math.max(1,S.koch-1);save();go("koch");};kNext.onclick=async()=>{if(await ask("Skip ahead?","You'll move to the next lesson without passing this one. That's fine if you already know these sounds.","Skip ahead")){S.koch=Math.min(40,S.koch+1);save();go("koch");}};};
- let learning=false;async function learn(){if(learning)return;learning=true;const k=kochState();const ch=k.les===1?["K","M"]:[KOCH[k.les]];kLearn.disabled=true;kGo.disabled=true;
-  try{for(let r=0;r<10&&id===runId;r++){const c=ch[r%ch.length];announce(c);kLearn.textContent=`Listening ${r+1}/10: ${c}`;if(!await play(c+" "+c))break;if(r%3===2)speak(c);await sleep(500);}}
+ let learning=false;async function learn(){if(learning)return;learning=true;const k=kochState();const ch=k.les===1?["K","M"]:[KOCH[k.les]];kLearn.disabled=true;kGo.disabled=true;let done=true;
+  try{for(let r=0;r<10&&id===runId;r++){const c=ch[r%ch.length];announce(c);kLearn.textContent=`Listening ${r+1}/10: ${c}`;if(!await play(c+" "+c)){done=false;break;}if(r%3===2)speak(c);await sleep(500);}}
   finally{learning=false;if(id===runId&&document.body.contains(kLearn)){kLearn.disabled=false;kGo.disabled=false;}}
-  if(id!==runId)return;L.kochFam=L.kochFam||{};L.kochFam[k.les]=10;persist();draw();toast("Now try a run");}
+  if(id!==runId)return;if(!done){draw();return;} // stopped early: don't mark the sound as learned
+  L.kochFam=L.kochFam||{};L.kochFam[k.les]=10;persist();draw();toast("Now try a run");}
  async function start(){const k=kochState();const set=kochSet();const nw=k.les===1?"KM":KOCH[k.les];const g=[];
   for(let i=0;i<S.kochGroups;i++){let s="";for(let j=0;j<5;j++)s+=Math.random()<.3?rnd(nw):weighted(set);g.push(s);}
   text=g.join(" ");checked=false;assisted=false;kBox.style.display="";kIn.value="";kRes.innerHTML="";kHint.textContent="Listening… type as you go. Don't stop on a missed letter, just keep going.";kIn.focus();
-  await play(text);if(id===runId&&!checked)kHint.textContent="Finished. Press Enter to check.";}
+  const heard=await play(text);if(id!==runId||checked)return;if(!heard)assisted=true;kHint.textContent=heard?"Finished. Press Enter to check.":"Stopped. This run is practice only; start a new run to be scored.";}
  function check(){if(!text||checked)return;if(playing)assisted=true;checked=true;stopPlay();const r=score(text,kIn.value);const k=kochState();const les=k.les;
   if(!assisted)recordScore(r,"koch","rx",{first:true,lesson:les});
   const shown=r.pass90?r.pct:Math.min(r.pct,89); // never display 90% for a run that didn't pass
@@ -922,7 +985,7 @@ function vKoch(){const id=newRun();let text="",checked=false,assisted=false;
    if(!tooSoon){p.push(Date.now());if(p.length>4)p.splice(0,p.length-4);persist();}
    const k2=kochState();
    if(p.length>=2&&k2.newOk){L.kochDone[les]=Date.now();S.kochVerified=kochVerifiedCount();persist();confetti();announce("Lesson complete");
-    if(les<40){S.koch=les+1;advanced=true;msg+=` · <span class="ok">Lesson ${les} complete. Next new sound: ${esc(KOCH[S.koch])}</span>`;}else msg+=` · <span class="ok">Course complete. You've learned all 41 characters.</span>`;save();}
+    if(les<40){S.koch=les+1;advanced=true;msg+=` · <span class="ok">Lesson ${les} complete. Next new sound: ${esc(KOCH[S.koch])}</span>`;}else if(kochVerifiedCount()<40)msg+=` · <span class="ok">Lesson 40 verified.</span> ${40-kochVerifiedCount()} earlier lessons aren't verified yet; see Progress.`;else msg+=` · <span class="ok">Course complete. You've learned all 41 characters.</span>`;save();}
    else if(tooSoon){const m=Math.ceil((10*60e3-(Date.now()-last))/6e4);msg+=` · Good run. Pass ${p.length} is already recorded; the next one counts in ${m} min.`;good();}
    else if(p.length<2){msg+=` · <span class="ok">Pass ${p.length} recorded.</span> Do one more run after a 10-minute break.`;good();}
    else msg+=` · Each new sound needs ≥80% over at least 6 tries (${k2.per.map(x=>`${esc(x.c)} ${Math.round(x.acc*100)}% of ${x.n}`).join(", ")}).`;}
@@ -939,8 +1002,8 @@ function vCopy(){const id=newRun();let text="",checked=false,assisted=false,live
  onSeg("cMode",v=>{live=v;S.copyLive=v;save();});cSet.onchange=()=>{S.copySet=cSet.value;save();};cN.onchange=()=>{S.groups=Math.max(3,Math.min(50,+cN.value));save();};
  const gen=()=>{const m=cSet.value,g=[];for(let i=0;i<S.groups;i++){if(["words","ham","calls","phrases"].includes(m))g.push(group(m));else{const set=setOf(m);let s="";for(let j=0;j<S.groupLen;j++)s+=weighted(set);g.push(s);}}return g.join(" ");};
  async function start(){text=gen();checked=false;assisted=false;cIn.value="";cRes.textContent="";cIn.focus();
-  if(live==="live"){cRes.textContent="Live copy: keep typing, never go back.";await play(text,{spacing:S.spacing});}else await play(text);
-  if(id===runId&&!checked)cRes.textContent="Done. Press Enter to check.";}
+  let heard;if(live==="live"){cRes.textContent="Live copy: keep typing, never go back.";heard=await play(text,{spacing:S.spacing});}else heard=await play(text);
+  if(id!==runId||checked)return;if(!heard)assisted=true;cRes.textContent=heard?"Done. Press Enter to check.":"Stopped. This one is practice only; start again to be scored.";}
  function check(){if(!text||checked)return;if(playing)assisted=true;checked=true;stopPlay();const r=score(text,cIn.value);if(!assisted)recordScore(r,live==="live"?"live":"copy","rx",{first:true});
   const rec=r.errors?Math.round(100*r.recovered/r.errors):100;
   cRes.innerHTML=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> · character error rate ${(r.cer*100).toFixed(1)}%${live==="live"?` · recovered after ${rec}% of misses`:""}${assisted?" · practice (not counted)":""}<br>${r.html}<br>${LEGEND}`;r.pct>=90?good():null;}
@@ -958,7 +1021,7 @@ function vEcho(){const id=newRun();let target="",typed="",waiting=false,show=fal
  async function next(){if(id!==runId)return;clearTimeout(timer);const my=++rn;typed="";decoded.textContent="";eWhy.innerHTML="";eLive.textContent="";
   const m=eSet.value;if(["calls","words","ham"].includes(m))target=group(m);else{const set=setOf(m);target="";for(let i=0;i<(S.echoLen||1);i++)target+=weighted(set);}
   assist=show;eT.textContent=show?target:"?";eT.className="huge";eRes.textContent="Listen…";waiting=false;await play(target);if(id!==runId||my!==rn)return;waiting=true;eRes.textContent="Your turn: key it back.";}
- function check(){if(!waiting||id!==runId)return;waiting=false;clearTimeout(timer);tries++;const r=score(target,typed);lastR=r;const my=rn;const ok=r.pct===100;eT.textContent=target;eT.className="huge "+(ok?"ok":"bad");
+ function check(){if(!waiting||id!==runId)return;waiting=false;clearTimeout(timer);tries++;const r=score(target,typed);lastR=r;const my=rn;if(!assist)credit("echo");const ok=r.pct===100;eT.textContent=target;eT.className="huge "+(ok?"ok":"bad");
   if(ok){okN++;stk++;good();if(!assist)recordScore(r,"echo","tx",{first:true});eRes.innerHTML=`<span class="ok">Correct.</span>`;setTimeout(()=>{if(id===runId&&my===rn)next();},800);}
   else{stk=0;badS();eRes.innerHTML=`You keyed <span class="mono">${esc(typed.trim()||"nothing")}</span>. Was it the sound, or your fingers?`;
    lastWrong={target,typed};eWhy.innerHTML=`<button id="wH">I heard it wrong</button><button id="wK">I knew it, mis-keyed it</button><button class="ghost" id="wA">Hear it again</button>`;
@@ -982,7 +1045,7 @@ function vSend(){const id=newRun();let lines=[],idx=0,typed="",good3=0,checked=f
  function gen(){lines=[];const m=sSet.value;for(let i=0;i<8;i++){const g=[];for(let j=0;j<(["phrases"].includes(m)?1:4);j++){if(["words","ham","calls","phrases"].includes(m))g.push(group(m));else{const set=setOf(m);let s="";for(let k=0;k<4;k++)s+=weighted(set,"tx");g.push(s);}}lines.push(g.join(" "));}idx=0;show();}
  function show(){checked=false;clearTimeout(chkT);clearTimeout(nextT);sT.textContent=lines[idx];typed="";decoded.textContent="";decoded.style.visibility=hints||!S.fadeFb?"visible":"hidden";}
  function check(){if(id!==runId||checked||!typed.trim())return;checked=true;clearTimeout(chkT);const r=score(lines[idx],typed);decoded.style.visibility="visible";recordScore(r,"send","tx",{first:true});
-  sRes.innerHTML=`<b class="${r.pct>=90?"ok":"warn"}">${r.pct}%</b> ${r.html}`;if(r.pass90){good();good3++;if(S.fadeFb&&good3>=3&&hints){hints=false;toast("Live decoding hidden. Trust your hand.");}}else{badS();good3=0;if(!hints){hints=true;}}
+  sRes.innerHTML=`<b class="${r.pass90?"ok":"warn"}">${r.pass90?r.pct:Math.min(r.pct,89)}%</b> ${r.html}`;if(r.pass90){good();good3++;if(S.fadeFb&&good3>=3&&hints){hints=false;toast("Live decoding hidden. Trust your hand.");}}else{badS();good3=0;if(!hints){hints=true;}}
   nextT=setTimeout(()=>{if(id!==runId)return;idx=(idx+1)%lines.length;if(!idx)gen();else show();},1800);}
  onElement=e=>{if(hints||!S.fadeFb)sLive.textContent=liveCode(e);};
  onChar=ch=>{if(checked)return;typed+=ch;decoded.textContent=typed;sLive.textContent="";clearTimeout(chkT);if(typed.replace(/ /g,"").length>=lines[idx].replace(/ /g,"").length)chkT=setTimeout(check,350);};
@@ -1057,7 +1120,7 @@ function vFree(){newRun();h(`<h2>Free Keying</h2><p class="sub">Key anything; it
 <div class="box"><div class="mono mu" id="fLive" style="min-height:22px"></div><div class="decoded" id="decoded" style="min-height:90px"></div><div class="row"><button id="fClr">Clear</button></div></div>
 <div class="row"><input type="text" id="fTxt" style="flex:1" placeholder="Text to play. Prosigns like <AR> work." aria-label="Text to play"><button class="primary" id="fPl">Play</button><button id="fSt">Stop</button></div>`);
  onElement=e=>fLive.textContent=liveCode(e);onChar=ch=>{decoded.textContent+=ch;fLive.textContent="";};onWord=()=>{if(!decoded.textContent.endsWith(" "))decoded.textContent+=" ";};
- fClr.onclick=()=>decoded.textContent="";fPl.onclick=()=>play(fTxt.value);fSt.onclick=stopPlay;fTxt.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();play(fTxt.value);}};}
+ fClr.onclick=()=>decoded.textContent="";fPl.onclick=()=>play(fTxt.value);fSt.onclick=()=>stopPlay();fTxt.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();play(fTxt.value);}};}
 
 // ================= Code chart =================
 function vRef(){newRun();const grp=[["Letters",LETTERS],["Numbers",DIGITS],["Punctuation",PUNCT]];
@@ -1077,10 +1140,10 @@ function vStats(){newRun();const set=[...new Set([...KOCH,...LETTERS,...DIGITS])
 <div class="box" style="margin:0"><div class="metric"><b>${med?med+" ms":"—"}</b><span>median recognition time</span></div></div><div class="box" style="margin:0"><div class="metric"><b>${kochVerifiedCount()}/40</b><span>Koch lessons verified · on lesson ${S.koch}</span></div></div></div>
 <h3>Last 4 weeks</h3><div class="days" aria-label="Practice days">${days.map(n=>`<i class="${n?"on":""}" title="${n} attempts"></i>`).join("")}</div>
 <h3>Characters</h3>${set.length?`<div class="list"><table style="width:100%"><thead><tr><th>Char</th><th>Receive</th><th>Send</th><th>Speed</th><th>Next review</th></tr></thead><tbody>${set.sort((a,b)=>((L.rx[a]||{}).ema||0)-((L.rx[b]||{}).ema||0)).map(c=>{const r=L.rx[c]||{},t=L.tx[c]||{};
-  const due=r.due?fmtDue(r.due):"—";return `<tr><td class="mono"><b>${esc(c)}</b></td><td>${r.n?Math.round(r.ema*100)+"% <span class='mu'>("+r.n+")</span>":"—"}</td><td>${t.n?Math.round(t.ema*100)+"% <span class='mu'>("+t.n+")</span>":"—"}</td><td>${r.lat?r.lat+" ms":"—"}</td><td>${due}</td></tr>`;}).join("")}</tbody></table></div>`:empty("stats","No data yet","Do a few minutes of Instant Recognition or a Koch run and your results appear here.","Start today's practice","home")}
+  const due=r.due?fmtDue(r.due):"—";return `<tr><td class="mono"><b>${esc(c)}</b></td><td>${r.n?Math.round(r.ema*100)+"% <span class='mu'>("+r.n+")</span>":"—"}</td><td>${t.n?Math.round(t.ema*100)+"% <span class='mu'>("+t.n+")</span>":"—"}</td><td>${r.lat?(+r.lat|0)+" ms":"—"}</td><td>${due}</td></tr>`;}).join("")}</tbody></table></div>`:empty("stats","No data yet","Do a few minutes of Instant Recognition or a Koch run and your results appear here.","Start today's practice","home")}
 <h3>Most confused</h3>${tc.length?`<p>${tc.map(([a,b,n])=>`<span class="pill">${esc(a)} → ${esc(b)} ×${n}</span>`).join(" ")}</p><button id="pDrill">Drill these pairs</button>`:'<p class="cap">No confusions recorded yet.</p>'}
 <h3>Callsign recognition</h3><p class="cap">${cTot?`Picked out your call ${ci.hit} of ${cTot} times · false alarms ${ci.fa}`:"Not tried yet."}</p>
-<h3>Benchmarks</h3>${L.bench.length?`<p>${L.bench.slice(-8).map(b=>`<span class="pill">${b.date}: ${b.acc}% · ${b.median} ms</span>`).join(" ")}</p>`:'<p class="cap">No benchmark yet.</p>'}<button id="pBench">Take a benchmark</button>
+<h3>Benchmarks</h3>${L.bench.length?`<p>${L.bench.slice(-8).map(b=>`<span class="pill">${esc(b.date)}: ${+b.acc|0}% · ${+b.median|0} ms</span>`).join(" ")}</p>`:'<p class="cap">No benchmark yet.</p>'}<button id="pBench">Take a benchmark</button>
 <h3>High scores</h3><p class="cap">Card game ${L.hi.listen||0} · Falling letters ${L.hi.tetris||0} · Best word span ${L.spanBest||0}</p>
 <h3>Your data</h3><div class="row"><button id="pExp">Export backup</button><button id="pImp">Import backup</button><button class="danger" id="pRst">Reset progress</button><input type="file" id="pFile" accept=".json" hidden></div>`);
  const d=document.getElementById("pDrill");if(d)d.onclick=()=>{S.icrSet="contrast";save();go("icr");};pBench.onclick=()=>{S._bench=true;go("icr");};
@@ -1089,8 +1152,8 @@ function vStats(){newRun();const set=[...new Set([...KOCH,...LETTERS,...DIGITS])
   const nl=normL(j.learn),ns=Object.assign(JSON.parse(JSON.stringify(DEF)),j.settings&&typeof j.settings==="object"?j.settings:{});
   if(!ns.bind||typeof ns.bind!=="object")ns.bind=JSON.parse(JSON.stringify(DEF.bind));for(const k in DEF.bind)if(!Array.isArray(ns.bind[k]))ns.bind[k]=[...DEF.bind[k]];
   for(const[k,lo,hi]of[["wpm",5,50],["eff",5,50],["tone",300,1500],["vol",0,1],["koch",1,40]])if(typeof ns[k]!=="number"||!(ns[k]>=lo&&ns[k]<=hi))ns[k]=DEF[k];if(ns.eff>ns.wpm)ns.eff=ns.wpm;
-  L=nl;S=ns;flushL();if(Array.isArray(j.qsolog))localStorage.setItem("cwt.qsolog",JSON.stringify(j.qsolog));cancelKeying();save();applyTheme();setTone();toast("Backup imported");go("stats");}catch(e){ask("Couldn't import","That file isn't a CW Trainer backup.","OK",false,null);}};
- pRst.onclick=async()=>{if(await ask("Reset all progress?","This clears your history, schedule, streak and high scores. Settings are kept. Export a backup first if you might want it back.","Reset",true)){L=freshL();L.legacyMigrated=true;S.kochVerified=0;save();flushL();toast("Progress reset");go("stats");}};}
+  if(SESS)endQuiet();SUMMARY=null;L=nl;S=ns;flushL();if(Array.isArray(j.qsolog)){const F=["my","role","call","sent","rcvd","st","park","sig","date","time"];const q=j.qsolog.filter(x=>x&&typeof x==="object").slice(0,5000).map(x=>{const o={};for(const f of F)o[f]=String(x[f]??"").slice(0,40);return o;});localStorage.setItem("cwt.qsolog",JSON.stringify(q));}cancelKeying();save();applyTheme();setTone();toast("Backup imported");go("stats");}catch(e){ask("Couldn't import","That file isn't a CW Trainer backup.","OK",false,null);}finally{pFile.value="";}};
+ pRst.onclick=async()=>{if(await ask("Reset all progress?","This clears your history, schedule, streak and high scores. Settings are kept. Export a backup first if you might want it back.","Reset",true)){if(SESS)endQuiet();SUMMARY=null;L=freshL();L.legacyMigrated=true;S.kochVerified=0;save();flushL();toast("Progress reset");go("stats");}};}
 
 // ================= Settings =================
 function vSettings(){newRun();const roles=[["dit","Dit paddle"],["dah","Dah paddle"],["straight","Straight key"]];
@@ -1137,7 +1200,7 @@ ${row("Reduce transparency",seg("sRt",[["system","Auto"],["reduce","On"],["norma
  onSeg("sTh",v=>{S.theme=v;save();applyTheme();});sHc.onchange=()=>{S.contrast=sHc.checked;save();applyTheme();};onSeg("sRm",v=>{S.motion=v;save();applyTheme();});onSeg("sRt",v=>{S.transparency=v;save();applyTheme();});
  sTour.onclick=()=>startTour();{const u=document.getElementById("sUpd");if(u)u.onclick=()=>window.cwt.installUpdate();}
  sOn.onclick=()=>{S.onboarded=false;save();go("home");};sKs.onclick=shortcuts;
- sDef.onclick=async()=>{if(await ask("Restore default settings?","Speeds, sounds, theme and key settings go back to defaults. Your callsign and progress are kept.","Restore",true)){const keep={myCall:S.myCall,myName:S.myName,myState:S.myState,myPark:S.myPark,onboarded:true,koch:S.koch,kochVerified:S.kochVerified};S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();applyTheme();setTone();vSettings();}};}
+ sDef.onclick=async()=>{if(await ask("Restore default settings?","Speeds, sounds, theme and key settings go back to defaults. Your callsign and progress are kept.","Restore",true)){const keep={tourDone:S.tourDone,goal:S.goal,myCall:S.myCall,myName:S.myName,myState:S.myState,myPark:S.myPark,onboarded:true,koch:S.koch,kochVerified:S.kochVerified};S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);save();applyTheme();setTone();vSettings();}};}
 
 
 // ---- My Callsign ----
@@ -1169,8 +1232,8 @@ function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let d
  function ans(yes){if(drill!=="hear"||!canAns)return;canAns=false;stopPlay();const right=(target===me)===yes;{const mine=target===me;L.callId[mine?(yes?"hit":"miss"):(yes?"fa":"cr")]++;persist();trial({mode:"callid",ok:right});}tgt.textContent=target;result(right,right?`<span class="ok">Correct.</span> It was <b class="mono">${target}</b>`:`<span class="bad">Careful.</span> It was <b class="mono">${target}</b> ${target===me?"(yours)":"— yours is "+me}`);later(1400);}
  const later=(ms)=>{const my=cn;setTimeout(()=>{if(id===runId&&my===cn)start();},ms);};
  function check(){if(!waiting||id!==runId)return;waiting=false;clearTimeout(tmr);const got=compact(typed);
-  if(drill==="pile"){const hit=pileCalls.find(c=>c===got);tgt.textContent=pileCalls.join("  ");result(!!hit,hit?`<span class="ok">Worked ${hit}.</span>`:`<span class="bad">No match.</span> You sent <b class="mono">${esc(got)}</b>`);later(1800);return;}
-  const r=score(target,got);const right=r.pct===100;tgt.textContent=target;
+  if(drill==="pile"){const hit=pileCalls.find(c=>c===got);trial({mode:"call",dir:"tx",ok:!!hit,game:true});tgt.textContent=pileCalls.join("  ");result(!!hit,hit?`<span class="ok">Worked ${hit}.</span>`:`<span class="bad">No match.</span> You sent <b class="mono">${esc(got)}</b>`);later(1800);return;}
+  const r=score(target,got);const right=r.pct===100;recordScore(r,"call","tx",{first:true});tgt.textContent=target;
   result(right,`${right?'<span class="ok">Clean copy.</span>':'<span class="bad">Not quite.</span>'} <span class="mono">${r.html}</span> · you sent <b class="mono">${esc(got)||"—"}</b>`);later(right?900:2000);}
  view.onKey=e=>{if(roleOf(codeOf(e)))return false;if(drill==="hear"){if(e.code==="KeyY"){ans(true);return true;}if(e.code==="KeyN"){ans(false);return true;}}
   if(e.code==="KeyR"){const b=$("#again");if(b)b.click();return true;}if(e.code==="Enter"){check();return true;}return false;};
@@ -1179,7 +1242,7 @@ function vCall(){if(!needCall())return;const id=newRun();const me=S.myCall;let d
 
 // ---- QSO simulator (POTA) ----
 function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
- let role=S.qsoRole||"act",log=readQsoLog().filter(q=>q.my===me),step=0,other=null,typed="",waiting=false,tmr=null,coach=S.qsoCoach!==false,seqQ=0;
+ let role=S.qsoRole||"act",log=readQsoLog().filter(q=>q.my===me),step=0,other=null,typed="",waiting=false,tmr=null,nextT=null,coach=S.qsoCoach!==false,seqQ=0;
  h(`<h2>QSO Simulator</h2><p class="sub">Run a Parks on the Air activation over CW, or hunt one from home. The other station is a simulated operator with its own pitch, speed, band noise and fading. Key your side with the paddle; pause about two seconds or press <kbd>Enter</kbd> to hand it over.</p>
 <div class="row"><div class="seg" id="rseg"><button data-r="act" aria-pressed="false">Activator (in the park)</button><button data-r="hunt" aria-pressed="false">Hunter (at home)</button></div>
 <label><input type="checkbox" id="qc" ${coach?"checked":""}> Coach</label><label><input type="checkbox" id="qt"> Show their text</label>
@@ -1196,7 +1259,7 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
 <button id="adif">Export practice ADIF</button><button id="clrLog">Clear log</button></div></div>
 <div class="box"><b>Practice log</b> <span class="mu3">(simulated contacts, not real QSOs)</span><table class="log" id="logT"></table></div>`);
  const bar=()=>{const n=log.filter(q=>q.role==="act"&&q.park===park&&q.date===utcDate()).length;const hunts=log.filter(q=>q.role==="hunt").length;ring.style.setProperty("--p",Math.min(100,(role==="act"?n:hunts)*10));ringT.textContent=role==="act"?n:log.filter(q=>q.role==="hunt").length;ringL.textContent=role==="act"?"of 10 for activation (today, UTC)":"parks hunted";
-  logT.innerHTML=`<tr><th>UTC</th><th>Call</th><th>Sent</th><th>Rcvd</th><th>State</th><th>Park</th><th>Role</th></tr>`+log.slice(-12).reverse().map(q=>`<tr><td>${q.time.slice(0,2)}:${q.time.slice(2,4)}</td><td>${q.call}</td><td>${q.sent}</td><td>${q.rcvd}</td><td>${q.st}</td><td>${q.sig||q.park||""}</td><td>${q.role==="act"?"Activator":"Hunter"}</td></tr>`).join("");};
+  logT.innerHTML=`<tr><th>UTC</th><th>Call</th><th>Sent</th><th>Rcvd</th><th>State</th><th>Park</th><th>Role</th></tr>`+log.slice(-12).reverse().map(q=>`<tr><td>${q.time.slice(0,2)}:${q.time.slice(2,4)}</td><td>${esc(q.call)}</td><td>${esc(q.sent)}</td><td>${esc(q.rcvd)}</td><td>${esc(q.st)}</td><td>${esc(q.sig||q.park||"")}</td><td>${q.role==="act"?"Activator":"Hunter"}</td></tr>`).join("");};
  const saveLog=()=>{try{localStorage.setItem("cwt.qsolog",JSON.stringify(readQsoLog().filter(q=>q.my!==me).concat(log)));}catch(e){}};
  function utcDate(){const d=new Date();return d.toISOString().slice(0,10).replace(/-/g,"");}function utcTime(){return new Date().toISOString().slice(11,16).replace(":","");}
  const say=(who,text,sub)=>{const d=document.createElement("div");d.className="msg "+who;d.innerHTML=(sub?`<small>${esc(sub)}</small>`:"")+esc(text);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;};
@@ -1225,9 +1288,10 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
   {who:"me",need:[RST,st],hint:`BK TU UR 5NN 5NN ${st} ${st} BK`},
   {who:"them",text:()=>`TU ${st} 73 EE`,sub:"Activator"},
   {who:"me",need:[/^(EE|I)$/],hint:"EE  (two dits — the friendly sign-off)"}];}
- function reset(){runId++;stopPlay();clearTimeout(tmr);cur=0;script=[];lastThem=null;waiting=false;chat.innerHTML="";copyRow.style.opacity="";typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";head();bar();band(false);coachT.textContent="Press Start.";hooks();}
- function hooks(){onElement=e=>{live.textContent=e.replace(/\./g,"·").replace(/-/g,"−");clearTimeout(tmr);};
-  onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;live.textContent="";clearTimeout(tmr);tmr=setTimeout(()=>submit(false),satisfied()?1300:3200);};
+ function reset(){runId++;cancelKeying();stopPlay();clearTimeout(tmr);clearTimeout(nextT);cur=0;script=[];lastThem=null;waiting=false;chat.innerHTML="";copyRow.style.opacity="";typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";head();bar();band(false);coachT.textContent="Press Start.";hooks();}
+ function hooks(){onMarkStart=()=>{if(waiting)clearTimeout(tmr);};
+  onElement=e=>{if(!waiting)return;live.textContent=e.replace(/\./g,"·").replace(/-/g,"−");clearTimeout(tmr);};
+  onChar=ch=>{if(!waiting)return;typed+=ch;decoded.textContent=typed;live.textContent="";clearTimeout(tmr);const owner=runId;tmr=setTimeout(()=>{if(owner===runId&&waiting)submit(false);},satisfied()?1300:3200);};
   onWord=()=>{if(waiting&&typed&&!typed.endsWith(" ")){typed+=" ";decoded.textContent=typed;}};}
  function satisfied(){const st=script[cur];if(!st||st.who!=="me")return false;return missing(st).length===0;}
  // whole-word matching: a state like FL must be its own word (K4FL is a call, not a state); RST/TU/EE match whole words too
@@ -1243,7 +1307,7 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
     const subFull=st.sub+" · "+other.call,subMask=st.sub+" · "+other.call.replace(/./g,"•");const m=say("rx",qt.checked?t:"· · ·",qt.checked?subFull:subMask);m.dataset.t=t;m.dataset.subFull=subFull;m.dataset.subMask=subMask;
     while(chat.children.length>200)chat.firstChild.remove();
     await play(t,{rx:true,tone:other.tone,wpm:other.wpm,spacing:S.qsoSpacing,eff:Math.max(5,(other?other.wpm:S.qsoWpm)-6)});if(myRun!==runId)return;
-    if(st.partialStep&&t.endsWith("?")){m.innerHTML=`<small>${st.sub}</small>`+esc(t);script.splice(cur+1,0,{who:"me",need:[me],hint:`${me} ${me}  (send your FULL call again)`},{who:"them",text:()=>`${me} TU UR ${other.rst} ${other.rst} ${other.st} ${other.st} BK`,sub:"Activator"});cur++;continue;}
+    if(st.partialStep&&t.endsWith("?")){if(qt.checked)m.innerHTML=`<small>${st.sub}</small>`+esc(t);script.splice(cur+1,0,{who:"me",need:[me],hint:`${me} ${me}  (send your FULL call again)`},{who:"them",text:()=>`${me} TU UR ${other.rst} ${other.rst} ${other.st} ${other.st} BK`,sub:"Activator",copy:true});cur++;continue;}
     if(st.copy){copyRow.style.display="flex";copyRow.style.opacity="";cR.value="";cS.value="";other.copyNote="";}
     cur++;continue;}
    // my turn
@@ -1263,15 +1327,15 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
   return` Copy check: RST ${okR?"✓":"✗ ("+o.rst+")"} · State ${okS?"✓":"✗ ("+o.st+")"}`;}
  function finishQso(myRun){const o=other;let note=o.copyNote||(copyRow.style.display!=="none"?copyCheck():"");
   copyRow.style.display="none";
-  log.push({my:me,role,call:o.call,sent:o.sent||"5NN",rcvd:o.rst,st:o.st,park:role==="act"?park:"",sig:role==="hunt"?o.park:(o.p2p?o.park:""),date:utcDate(),time:utcTime()});saveLog();bar();
+  log.push({my:me,role,call:o.call,sent:o.sent||"5NN",rcvd:o.rst,st:o.st,park:role==="act"?park:"",sig:role==="hunt"?o.park:(o.p2p?o.park:""),date:utcDate(),time:utcTime()});saveLog();bar();credit("qso");
   sys(`Logged ${o.call} · ${o.st} · ${o.rst}.${note}`);good();
   const n=log.filter(q=>q.role==="act"&&q.park===park&&q.date===utcDate()).length;
   if(role==="act"&&n===10){confetti();toast("Park activated — 10 QSOs","");sys("🎉 Activation complete! Keep going or send QRT.".replace("🎉 ",""));}
-  tmr=setTimeout(()=>{if(myRun===runId)startQso(false);},1400);}
+  clearTimeout(nextT);nextT=setTimeout(()=>{if(myRun===runId)startQso(false);},1400);}
  cOk.onclick=()=>{const n=copyCheck();if(!n){toast("Type the RST and state you copied first");return;}other.copyNote=n;sys(n.trim());copyRow.style.display="none";};
  qStart.onclick=()=>{reset();startQso(true);};
  qRep.onclick=()=>{if(lastThem&&lastThem.t)play(lastThem.t,{rx:true,tone:lastThem.o.tone,wpm:lastThem.o.wpm,spacing:S.qsoSpacing,eff:Math.max(5,lastThem.o.wpm-6)});};
- qEnd.onclick=()=>{if(!script.length){return;}runId++;stopPlay();clearTimeout(tmr);script=[];cur=0;lastThem=null;waiting=false;typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";band(false);sys(`${me} QRT — ${log.filter(q=>q.date===utcDate()&&q.role===role).length} QSOs today. 73.`);coachT.textContent="Press Start to go again.";};
+ qEnd.onclick=()=>{if(!script.length){return;}runId++;cancelKeying();stopPlay();clearTimeout(tmr);clearTimeout(nextT);script=[];cur=0;lastThem=null;waiting=false;typed="";decoded.textContent="";live.textContent="";copyRow.style.display="none";band(false);sys(`${me} QRT — ${log.filter(q=>q.date===utcDate()&&q.role===role).length} QSOs today. 73.`);coachT.textContent="Press Start to go again.";};
  qt.onchange=()=>{chat.querySelectorAll(".msg.rx").forEach(m=>{const t=m.dataset.t;if(t){m.lastChild.textContent=qt.checked?t:"· · ·";const sm=m.querySelector("small");if(sm&&m.dataset.subFull)sm.textContent=qt.checked?m.dataset.subFull:m.dataset.subMask;}});};
  clrLog.onclick=()=>{ask("Clear practice log?","This removes all simulated contacts logged for "+me+".","Clear",true).then(y=>{if(y){log=[];saveLog();bar();}})};
  adif.onclick=()=>{if(!log.length){toast("Log is empty");return;}
@@ -1307,7 +1371,7 @@ function vGuide(){newRun();h(`<h2>Field Guide</h2><p class="sub">Rules and on-ai
 <div class="box" style="margin-top:18px"><b>A typical POTA CW exchange</b><div class="mono mu" style="margin-top:8px;line-height:1.9">Activator: CQ POTA DE ${S.myCall||"K4ABC"} ${S.myCall||"K4ABC"} K<br>Hunter: W1AW<br>Activator: W1AW UR 5NN 5NN ${S.myState||"FL"} ${S.myState||"FL"} BK<br>Hunter: BK TU UR 5NN CT CT BK<br>Activator: TU CT 73 EE<br>Hunter: EE</div>
 <div class="mu3" style="margin-top:8px;font-size:12.5px">Exchange format based on examples in the <a style="color:var(--teal)" href="https://docs.pota.app/docs/rules.html" target="_blank">POTA documentation</a> and <a style="color:var(--teal)" href="https://potacw.guide/" target="_blank">CW POTA field manual</a>.</div><div class="row"><button class="primary" id="pg">Hear this exchange</button></div></div>`);
  view.querySelectorAll(".cell").forEach(x=>x.onclick=()=>play(x.dataset.c.split(" / ")[0].replace("?","?").replace(/^(AR|SK|BT|KN)$/,"<$1>")));
- pg.onclick=async()=>{const c=S.myCall||"K4ABC",st=S.myState||"FL";const id=runId;for(const[l,r]of[[`CQ POTA DE ${c} ${c} K`,0],["W1AW",1],[`W1AW UR 5NN 5NN ${st} ${st} BK`,0],["BK TU UR 5NN CT CT BK",1],["TU CT 73 EE",0],["EE",1]]){if(id!==runId)return;await play(l,{rx:!!r,tone:r?S.tone+80:S.tone,farns:false});await sleep(500);}};}
+ pg.onclick=async()=>{const c=S.myCall||"K4ABC",st=S.myState||"FL";const id=runId;for(const[l,r]of[[`CQ POTA DE ${c} ${c} K`,0],["W1AW",1],[`W1AW UR 5NN 5NN ${st} ${st} BK`,0],["BK TU UR 5NN CT CT BK",1],["TU CT 73 EE",0],["EE",1]]){if(id!==runId)return;if(!await play(l,{rx:!!r,tone:r?S.tone+80:S.tone,farns:false}))return;await sleep(500);}};}
 
 
 // ================= Boot =================
@@ -1327,11 +1391,11 @@ const TOUR_STEPS=[
  {t:"You're ready",m:"Press Start today's practice whenever you're ready. Press Ctrl + / any time to see the keyboard shortcuts.",at:null,last:true}];
 let TOUR=null;
 function startTour(){if(curView!=="home")go("home");closeTour(false);let i=0;const root=document.createElement("div");root.id="tour";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","tourT");root.setAttribute("aria-describedby","tourM");
- root.innerHTML=`<div class="tour-hole" id="tourHole"></div><div class="tour-card" id="tourCard"><button class="tour-x" id="tourX" aria-label="Close tour">×</button><div class="cap" id="tourN"></div><h4 id="tourT"></h4><p id="tourM"></p><div class="tour-keys" id="tourK">Esc to close · ← → to move between steps</div><div class="tour-dots" id="tourD" aria-hidden="true"></div><div class="tour-btns"><button class="ghost" id="tourSkip">Skip tour</button><span class="spacer"></span><button id="tourB">Back</button><button class="primary" id="tourNx">Next</button></div></div>`;
+ root.innerHTML=`<div class="tour-hole" id="tourHole"></div><div class="tour-card" id="tourCard"><div class="tour-body"><button class="tour-x" id="tourX" aria-label="Close tour">×</button><div class="cap" id="tourN"></div><h4 id="tourT"></h4><p id="tourM"></p><div class="tour-keys" id="tourK">Esc to close · ← → to move between steps</div><div class="tour-dots" id="tourD" aria-hidden="true"></div><div class="tour-btns"><button class="ghost" id="tourSkip">Skip tour</button><span class="spacer"></span><button id="tourB">Back</button><button class="primary" id="tourNx">Next</button></div></div></div>`;
  document.body.appendChild(root);const prevFocus=document.activeElement;
  const show=()=>{const s=TOUR_STEPS[i];tourN.textContent=`Step ${i+1} of ${TOUR_STEPS.length}`;tourCard.style.animation="none";void tourCard.offsetWidth;tourCard.style.animation="";tourT.textContent=s.t;tourM.textContent=s.m;tourB.style.display=i?"":"none";
   tourNx.textContent=s.last?"Start practicing":i?"Next":"Show me around";tourSkip.textContent=s.last?"Done":"Skip tour";
-  tourD.innerHTML=TOUR_STEPS.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("");place();announce(s.t+". "+s.m);tourNx.focus();};
+  tourD.innerHTML=TOUR_STEPS.map((_,k)=>`<i class="${k===i?"on":""}" data-step="${k}"></i>`).join("");tourD.querySelectorAll("i").forEach(d=>d.onclick=()=>{i=+d.dataset.step;show();});place();announce(s.t+". "+s.m);tourNx.focus();};
  const place=()=>{const s=TOUR_STEPS[i];const el=s.at&&document.querySelector(s.at);const card=tourCard,hole=tourHole;const vw=innerWidth,vh=innerHeight;
   hole.classList.toggle("none",!el);if(!el||!el.getClientRects().length){hole.style.cssText=`left:${vw/2}px;top:${vh/2}px;width:0;height:0`;card.style.left=Math.max(12,(vw-card.offsetWidth)/2)+"px";card.style.top=Math.max(12,(vh-card.offsetHeight)/2)+"px";card.dataset.arrow="none";return;}
   hole.classList.remove("none");
