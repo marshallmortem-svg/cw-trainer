@@ -1,0 +1,174 @@
+==============================================================
+  CW TRAINER 3.2.5  -  READ ME FIRST
+  Learn Morse code by sound, practise with your own paddle,
+  then take it on the air.
+  Vibe coded by KR4PGU
+==============================================================
+
+--------------------------------------------------------------
+ STEP 1 - INSTALL (about one minute)
+--------------------------------------------------------------
+ 1. Right-click this zip file and choose "Extract All...".
+    (Don't run anything from inside the zip.)
+ 2. Open the extracted folder, then the "CW Trainer" folder,
+    and double-click  CW Trainer.exe
+ 3. If a blue "Windows protected your PC" box appears, click
+    "More info", then "Run anyway". (The app isn't signed by
+    a big company yet, so Windows asks first.)
+ 4. CW Trainer asks "Install CW Trainer?". Click Install.
+    It puts a CW Trainer icon on your Desktop and in the
+    Start menu. ("Just run it" tries it without installing.)
+ 5. From then on, open it from the Desktop or Start menu.
+    You can delete the zip and the extracted folder.
+
+ No admin password. No internet. No scripts. No web browser.
+
+--------------------------------------------------------------
+ STEP 2 - THE ONE-MINUTE SETUP
+--------------------------------------------------------------
+ The first time it opens, CW Trainer walks you through:
+  1. What you want (learning from zero, brushing up, on air).
+  2. A learning style. Press "Listen" to hear each one.
+     Not sure? Pick LCWO.
+  3. A tone and volume you like.
+  4. Your paddle: plug in your USB paddle adapter (for example
+     a HAM HAM CWUSB). Click "Learn dit paddle" and press your
+     dit paddle, then do the same for dah. Key a few letters
+     to test.
+  5. Your callsign (optional; it unlocks the on-air practice).
+
+ No paddle? Left Ctrl = dit, Right Ctrl = dah.
+ Straight key? Pick "Straight key" in the setup or Settings.
+ Left-handed? Settings > Key > Swap paddles.
+ To run the setup again: Settings > About > Run setup again.
+
+ Then a short guided tour points at each part of the screen
+ and explains it. Click "Skip tour" or the X to close it, or
+ press Esc. To see it again: Settings > About > Show me around,
+ or "Take the tour" at the bottom of the Today screen.
+
+--------------------------------------------------------------
+ STEP 3 - EVERY DAY: PRESS ONE BUTTON
+--------------------------------------------------------------
+ On the Today screen, press "Start today's practice".
+ It runs a guided session of about 11 minutes in 5 short
+ steps: a warm-up, your Koch lesson, head copy, paddle echo,
+ then your callsign or a QSO.
+
+ A bar at the top shows the step, its goal and a timer.
+  - Each step has a small goal, like "15 answers". When you
+    reach it, the bar says "Goal met". Then press "Next".
+  - The timer only runs while you practise. If you open
+    another screen or leave the app, it pauses by itself.
+  - "Pause" stops the clock. "End" stops the session.
+  - At the end you see a summary: your time, accuracy and
+    speed. Meeting the goal in 3 of the 5 steps finishes
+    today's plan. Any practice at all keeps your streak.
+
+ A little every day beats a lot once a week.
+
+--------------------------------------------------------------
+ KEYS TO REMEMBER
+--------------------------------------------------------------
+    Page Up / Page Down ... faster / slower
+    Esc ................... stop the sound, or end a game
+    Enter ................. check my answer / hand it over
+    R ..................... replay
+    N ..................... skip
+    1 - 4 ................. pick a card in the Card Game
+    Ctrl + , .............. Settings
+    Ctrl + / .............. list of all shortcuts
+    F8 .................... Paddle lock on / off (for paddles
+                            that act like a mouse; move the
+                            mouse or press Esc to release)
+
+ After you key something, just pause. The app notices you
+ stopped and checks your answer.
+
+--------------------------------------------------------------
+ WHAT EACH SCREEN DOES (left-hand menu)
+--------------------------------------------------------------
+ TODAY
+  Today .............. Your daily plan, streak, reviews due,
+                       and a 1-minute benchmark.
+ LEARN
+  Koch Course ........ 40 lessons, one new sound each. Press
+                       "Learn the new sound first", then
+                       "Start run" and type what you hear.
+                       A lesson is done after TWO runs at 90%+
+                       at least 10 minutes apart.
+  Instant Recognition  Hear one sound, answer fast. Type it,
+                       key it, or go hands-free. Shows your
+                       answer time. "Confusable pairs" drills
+                       the letters you mix up.
+  Head Copy .......... Hear a word, hold it in your head, then
+                       say if you got it. "Word span" plays
+                       several words to type back in order.
+ PRACTICE
+  Echo ............... Hear it, key it back without seeing it.
+                       If wrong, tell it whether you heard it
+                       wrong or just mis-keyed it.
+  Copy ............... Type what you hear. "Live" plays like a
+                       real contact and shows how well you
+                       recover after a miss.
+  Sending ............ Key the text shown. Live decoding fades
+                       out as you get good.
+  Timing Coach ....... Key one letter; see your timing against
+                       perfect timing, with plain advice.
+ ON THE AIR
+  My Callsign ........ Send your call, spot it among look-
+                       alikes, and pick calls out of a pile-up.
+  QSO Simulator ...... A full Parks on the Air contact, as the
+                       activator or the hunter. The log is
+                       PRACTICE ONLY - never upload it.
+ GAMES (just for fun; they don't change your lessons)
+  Card Game .......... Hear it, pick the right card.
+  Falling Letters .... Key each falling letter to clear it.
+ LIBRARY
+  Code Chart ......... Every character; click to hear it.
+  Field Guide ........ FCC and POTA rules for CW, with sources.
+  Free Keying ........ Key anything and watch it decode.
+ Progress ............ Accuracy, speed and review schedule for
+                       each letter, your most-confused pairs,
+                       and backup / restore of your progress.
+ Settings ............ Speed and spacing, sound, key, station,
+                       light / dark / auto look, increase
+                       contrast, reduce motion.
+
+--------------------------------------------------------------
+ GETTING UPDATES
+--------------------------------------------------------------
+ When there's a new version, you'll get one small file that
+ ends in  .cwtupdate  (for example
+ CW-Trainer-Update-v3.3.0.cwtupdate).
+
+  1. Save it anywhere, like your Downloads folder.
+  2. Double-click it.
+  3. Click "Update now". CW Trainer restarts on the new version.
+
+ Your progress and settings are kept. Each update file is
+ digitally signed by KR4PGU; if a file was damaged or changed,
+ CW Trainer refuses it and nothing is changed.
+
+ If double-clicking doesn't open CW Trainer, open CW Trainer
+ and go to Settings > About > Install update file...
+
+ Note: updates work on the installed copy (the one you open
+ from the Desktop or Start menu).
+
+--------------------------------------------------------------
+ TROUBLE?
+--------------------------------------------------------------
+  No sound ............ Check Windows volume and Settings >
+                        Sound > Volume. Click inside the app.
+  Paddle does nothing . Settings > Key > "Learn" next to Dit
+                        paddle and Dah paddle.
+  Beeps forever ....... Settings > Key > set the right Key type.
+  Remove it ........... Windows Settings > Apps > Installed
+                        apps > CW Trainer > Uninstall.
+
+  Your progress is saved on this PC only. To keep a copy, use
+  Progress > Export backup.
+
+ 73 and have fun!  de KR4PGU
+==============================================================

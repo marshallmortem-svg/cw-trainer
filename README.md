@@ -25,6 +25,10 @@ Vibe coded by **KR4PGU**.
 ![Instant Recognition](screenshots/05-instant-recognition.png)
 ![Head Copy](screenshots/06-head-copy.png)
 
+## What's new in 3.2.5
+
+- **Windows READ ME fixed.** It now says correctly that any practice keeps your streak, that 3 of 5 steps finish today's plan, names the "Increase contrast" setting, and explains Paddle lock (F8).
+
 ## What's new in 3.2.4
 
 - **A new look.** CW Trainer now looks like an operating desk instead of a web template: warm graphite at night, logbook paper by day, and no glowing blobs.
