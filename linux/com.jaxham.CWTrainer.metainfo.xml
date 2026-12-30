@@ -71,6 +71,11 @@
   </screenshots>
 
   <releases>
+    <release version="3.2.2" date="2026-12-29">
+      <description>
+        <p>Paddle lock for USB paddles that act as a mouse, steadier keyer timing, extra letters now count in accuracy, unattended drills no longer reset your reviews, stopped sounds no longer skip ahead, safer backup import, and a static AppImage runtime for newer Linux systems.</p>
+      </description>
+    </release>
     <release version="3.2.1" date="2026-12-29">
       <description>
         <p>Daily session goals now count whole activities, pause works in one click, Replay no longer freezes Instant Recognition, QSO and keying timing fixes, safer updates and imported backups, and the window follows your light or dark choice.</p>
