@@ -34,7 +34,8 @@ app.whenReady().then(async () => {
   const winIcon = ['cw-trainer.ico', 'cw-trainer-256.png'].map(f => [path.join(ROOT, 'icons', f), path.join(BUNDLED.root, 'icons', f)]).filter((_, i) => i === (process.platform === 'win32' ? 0 : 1))[0].find(f => fs.existsSync(f));
   win = new BrowserWindow({
     width: clampW(st.width), height: clampH(st.height), ...(onScreen ? { x: st.x, y: st.y } : {}), minWidth: 980, minHeight: 640, title: 'CW Trainer',
-    icon: winIcon, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0c0d11' : '#f2f2f7', // same as the page's --bg, so no flash autoHideMenuBar: true,
+    icon: winIcon, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0c0d11' : '#f2f2f7', // same as the page's --bg, so no flash
+    autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(BUNDLED.dir, 'preload.js'), additionalArguments: ['--cwt-version=' + VERSION] }
   });
   if (st.maximized) win.maximize();
@@ -44,9 +45,9 @@ app.whenReady().then(async () => {
   win.on('resize', later); win.on('move', later); win.on('close', saveState); win.on('closed', () => { clearTimeout(stT); win = null; });
   // if an installed update fails to load, fall back to the bundled copy once instead of showing a blank window
   win.loadFile(path.join(ROOT, 'index.html')).catch(() => {
-    if (ROOT === BUNDLED.root) return;
+    if (!win || win.isDestroyed() || ROOT === BUNDLED.root) return;
     try { const base = global.CWT_UPDATES; fs.renameSync(path.join(base, 'current.json'), path.join(base, 'current.broken.json')); } catch (e) {}
-    relaunch(keepArgs()); // keep the app path and flags (AUR/Snap launch electron with them)
+    relaunch([...keepArgs(), '--bundled']); // keep the app path and flags; --bundled so a pointer we couldn't rename can't loop
   });
   registerFileType();
   if (pendingUpdate) win.webContents.once('did-finish-load', () => { const f = pendingUpdate; pendingUpdate = null; applyUpdate(f); });
@@ -157,7 +158,9 @@ function readUpdate(file) {
 // Restart cleanly: app.quit() lets the page save progress first. AppImage runs from a temporary mount,
 // so it must be restarted through $APPIMAGE rather than app.relaunch().
 const keepArgs = () => process.argv.slice(1).filter(a => !/\.cwtupdate$/i.test(a) && a !== '--yes' && a !== '--bundled');
-ipcMain.on('cwt:theme', (_e, t) => { if (['system', 'light', 'dark'].includes(t)) nativeTheme.themeSource = t; });
+const syncBg = () => { if (win && !win.isDestroyed()) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0c0d11' : '#f2f2f7'); };
+nativeTheme.on('updated', syncBg); // resizing never flashes the old theme's colour
+ipcMain.on('cwt:theme', (_e, t) => { if (['system', 'light', 'dark'].includes(t)) { nativeTheme.themeSource = t; syncBg(); } });
 const parentWin = () => (win && !win.isDestroyed() ? win : undefined);
 function relaunch(args) {
   if (process.platform === 'linux' && process.env.APPIMAGE) {
@@ -194,17 +197,18 @@ async function applyUpdate(file) {
   finally { updating = false; }
 }
 ipcMain.handle('cwt:pick-update', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Choose a CW Trainer update file', filters: [{ name: 'CW Trainer update', extensions: ['cwtupdate'] }], properties: ['openFile'] });
+  const r = await dialog.showOpenDialog(parentWin(), { title: 'Choose a CW Trainer update file', filters: [{ name: 'CW Trainer update', extensions: ['cwtupdate'] }], properties: ['openFile'] });
   if (!r.canceled && r.filePaths[0]) applyUpdate(r.filePaths[0]);
 });
 // Make double-clicking a .cwtupdate file open CW Trainer (per user, no admin).
 function registerFileType() {
   try {
-    const mark = path.join(app.getPath('userData'), 'filetype.json'), want = JSON.stringify({ exe: process.env.APPIMAGE || process.execPath, v: 2 });
+    const mark = path.join(app.getPath('userData'), 'filetype.json'), want = JSON.stringify({ exe: process.env.APPIMAGE || process.execPath, v: 3 });
+    if (process.defaultApp) return; // `electron .` during development: don't register a dev copy
     if (fs.existsSync(mark) && fs.readFileSync(mark, 'utf8') === want) return;
     if (process.platform === 'win32') {
       if (path.resolve(path.dirname(process.execPath)).toLowerCase() !== path.resolve(winInstallDir()).toLowerCase()) return; // only for the installed copy
-      const reg = (k, v, d, t = 'REG_SZ') => { try { execFileSync('reg.exe', ['add', 'HKCU\\Software\\Classes\\' + k, ...(v ? ['/v', v] : ['/ve']), '/t', t, '/d', d, '/f'], { windowsHide: true }); } catch (e) {} };
+      const reg = (k, v, d, t = 'REG_SZ') => execFileSync('reg.exe', ['add', 'HKCU\\Software\\Classes\\' + k, ...(v ? ['/v', v] : ['/ve']), '/t', t, '/d', d, '/f'], { windowsHide: true }); // a failure skips the "done" mark so it retries
       reg('.cwtupdate', null, 'CWTrainer.Update');
       reg('CWTrainer.Update', null, 'CW Trainer update');
       reg('CWTrainer.Update\\DefaultIcon', null, process.execPath + ',0');
@@ -222,6 +226,7 @@ function registerFileType() {
       const ids = ['cw-trainer.desktop', 'com.jaxham.CWTrainer.desktop'];
       const de = ids.map(i => path.join(share, 'applications', i)).find(f => fs.existsSync(f));
       const deskId = de ? path.basename(de) : (fs.existsSync('/usr/share/applications/com.jaxham.CWTrainer.desktop') ? 'com.jaxham.CWTrainer.desktop' : 'cw-trainer.desktop');
+      if (!de && !fs.existsSync(path.join('/usr/share/applications', deskId))) return; // no launcher yet (e.g. a bare AppImage): try again next start
       if (de) { let t = fs.readFileSync(de, 'utf8');
         t = t.replace(/^Exec=(.*?)( %[fFuU])?$/m, (m, a) => `Exec=${a} %f`); if (!/^MimeType=/m.test(t)) t = t.replace(/^Categories=.*$/m, m => m + '\nMimeType=application/x-cwtupdate;'); fs.writeFileSync(de, t); }
       for (const [c, a] of [['update-mime-database', [path.join(share, 'mime')]], ['update-desktop-database', [path.join(share, 'applications')]], ['xdg-mime', ['default', deskId, 'application/x-cwtupdate']]]) { try { execFileSync(c, a, { stdio: 'ignore', timeout: 4000 }); } catch (e) { if (c === 'update-mime-database') return; } }

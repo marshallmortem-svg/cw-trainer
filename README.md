@@ -51,7 +51,7 @@ CW Trainer updates itself from a signed `.cwtupdate` file: double-click one (or 
 
 ## Install
 
-**Any Linux** — grab the `.AppImage` or `.deb` from [Releases](../../releases/latest).
+**Any Linux** — grab the `.AppImage` or `.deb` from [Releases](../../releases/latest). On Ubuntu 24.04 and newer, the `.deb` is the smoothest choice. The AppImage no longer needs the old `libfuse2` library, and if your system blocks the browser sandbox it starts without it on its own. No system-wide security change is needed.
 
 **Ubuntu (Snap Store)** — coming soon: `snap install cw-trainer`
 
