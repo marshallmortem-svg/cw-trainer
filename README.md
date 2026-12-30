@@ -25,6 +25,33 @@ Vibe coded by **KR4PGU**.
 ![Instant Recognition](screenshots/05-instant-recognition.png)
 ![Head Copy](screenshots/06-head-copy.png)
 
+## What's new in 3.2.3
+
+- **Bug key:** a dah pressed right after a dit is no longer lost, so A, U and V come out right.
+- **Paddle keyer:** it waits until the space between elements ends before choosing the next one, so a quick dit stays a dit. The light comes on with the tone.
+- **Paddle lock:**
+  - Esc releases the lock without ending your QSO or drill.
+  - F8 can't be learned as a paddle.
+  - Dialogs and the tour release the lock.
+  - You can click the chip to release it, and small mouse twitches no longer release it.
+  - The header no longer wraps when the lock is on.
+- **Replay works again** in Echo and Callsign echo after you stop a prompt.
+- **Minimized window:** the app stays silent and doesn't move on to the next prompt without you.
+- **Koch:** only this lesson's own first tries can pass it, and an empty answer doesn't count toward today's goal.
+- **Fairer scores:**
+  - Replayed callsigns aren't scored.
+  - Instant Recognition never records negative or assisted response times.
+  - The QSO simulator no longer accepts K1ABCX for K1ABC.
+- **Backups:** importing rejects broken values that used to crash later screens, and the newest 5,000 logged contacts are kept.
+- **Smaller fixes:**
+  - The straight key relearns your rhythm when you change speed.
+  - Enter and R work in the QSO simulator after you click a checkbox or slider.
+- **Look and feel:**
+  - The session card never covers buttons.
+  - Numbers stay steady as they change.
+  - A soft ring shows when Paddle lock is on, and a small pulse marks a goal reached.
+  - All motion respects reduce-motion.
+
 ## What's new in 3.2.1
 
 - **Daily session goals count real practice.** One Koch run, one echo or one logged contact counts, not each letter. Only time spent on the step counts.
