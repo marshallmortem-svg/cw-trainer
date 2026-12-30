@@ -407,6 +407,302 @@ body:has(#sessCard.show) .toast{bottom:150px}
 #tourCard{max-inline-size:calc(100vw - 32px);max-block-size:calc(100vh - 32px);overflow:auto}
 :root[data-motion=reduce] .sr-track i.now::before,:root[data-motion=reduce] .tour-hole,:root[data-motion=reduce] body.pad-locked #view{animation:none!important}
 @media (forced-colors:active){#hLock.on{background:Highlight;color:HighlightText;border:1px solid Highlight}}
+/* ================= Look & feel pass 5: "the operating desk" =================
+   Graphite chassis (dark) / logbook paper (light). One blue accent, matched to the app icon.
+   Morse glyphs and live keying read as a lit display ("lamp" ink). Progress is drawn in
+   Morse proportions: dit = 1 unit, dah = 3 units, gaps = 1 unit. Nothing loops, nothing glows. */
+:root{
+ /* type scale, 4px rhythm, weights 400/500/600 only */
+ --t-cap:500 12px/16px var(--font);--t-small:400 13px/20px var(--font);--t-ui:500 14px/20px var(--font);
+ --t-body:400 15px/24px var(--font);--t-callout:400 14px/22px var(--font);--t-caption:500 12.5px/18px var(--font);
+ --t-head:600 15px/20px var(--font);--t-title:600 19px/24px var(--font);--t-large:600 26px/32px var(--font);
+ --t-hero:600 30px/36px var(--font);--t-num:600 30px/1 var(--font);--t-eyebrow:600 12.5px/16px var(--font);
+ --t-display:500 clamp(56px,9vh,88px)/1 var(--mono);
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;
+ --r-xs:6px;--r-sm:8px;--r-md:12px;--r-lg:14px;--r-xl:18px;
+ --dit:6px;
+ /* dark: graphite chassis */
+ --bg:#131312;--surface:#1a1a19;--surface2:#20201e;--surface3:#2a2a27;--surface-elev:#20201e;--well:#0c0c0b;
+ --chrome:rgba(22,22,21,.86);--nav-on:#262624;
+ --line:rgba(255,250,240,.08);--line2:rgba(255,250,240,.15);
+ --tx:#f2f0eb;--tx2:#bdbab2;--tx3:#95928a;
+ --accent:#6aa8ff;--accent2:#5698f5;--accent-fill:#2f6fd6;--accent-fill2:#285fba;--on-accent:#fff;--accent-soft:rgba(106,168,255,.14);
+ --lamp:#ffb547;--focus:#8dbcff;--seg-on:#3a3a36;
+ --shadow:none;--shadow-1:none;--shadow-2:0 1px 0 rgba(255,250,240,.03) inset;--shadow-3:0 20px 48px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.35);
+ --scrim:rgba(8,8,7,.66);--surface-hi:transparent;
+ --bg-glow1:transparent;--bg-glow2:transparent;
+}
+:root[data-theme=light]{
+ /* light: logbook paper */
+ --bg:#f3f2ee;--surface:#fffefc;--surface2:#f8f7f3;--surface3:#ebe9e3;--surface-elev:#fffefc;--well:#f5f4f0;
+ --chrome:rgba(246,245,241,.9);--nav-on:#fffefc;
+ --line:rgba(40,30,10,.10);--line2:rgba(40,30,10,.19);
+ --tx:#1c1b18;--tx2:#45433d;--tx3:#6a675f;
+ --accent:#0b5fc8;--accent2:#0a52ad;--accent-fill:#0b5fc8;--accent-fill2:#0a52ad;--on-accent:#fff;--accent-soft:rgba(11,95,200,.10);
+ --lamp:#9a5200;--focus:#0b5fc8;--seg-on:#fffefc;
+ --shadow:0 1px 2px rgba(40,30,10,.06);--shadow-1:0 1px 2px rgba(40,30,10,.06);--shadow-2:0 1px 2px rgba(40,30,10,.06),0 4px 14px rgba(40,30,10,.05);--shadow-3:0 18px 44px rgba(40,30,10,.16),0 2px 6px rgba(40,30,10,.08);
+ --scrim:rgba(28,27,24,.36);
+}
+:root[data-contrast=high]{--line:rgba(127,127,127,.55);--line2:rgba(127,127,127,.8);--tx2:var(--tx);--tx3:var(--tx)}
+:root[data-transparency=reduce]{--chrome:var(--surface)}
+
+/* ---------- base ---------- */
+body{font:var(--t-body);letter-spacing:0}
+body::before{display:none}
+h2{font:var(--t-large);letter-spacing:-.016em}
+h3{font:var(--t-title);letter-spacing:-.008em;margin:var(--s8) 0 var(--s3)}
+h4{font:var(--t-head)}
+.sub{font:var(--t-callout);color:var(--tx2);margin:var(--s1) 0 var(--s6)}
+.cap{font:var(--t-caption)}
+.call{font-family:var(--mono);font-variant-numeric:slashed-zero;font-weight:600;letter-spacing:.01em}
+#view{padding:var(--s8) var(--s8) 56px}
+
+/* ---------- surfaces: steps and hairlines, no glow ---------- */
+.box,.list,.tile,.card,.fact,.kpi{box-shadow:var(--shadow-1)}
+.box{border-radius:var(--r-lg);padding:var(--s5) var(--s6);margin:var(--s4) 0}
+.box.flat{background:var(--surface2);box-shadow:none}
+.cols{gap:var(--s3)}
+.cols:has(> .box > .metric){grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.metric b{font:var(--t-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums slashed-zero}
+.metric span{font:var(--t-caption);color:var(--tx3);margin-top:var(--s1)}
+.pill{border-radius:var(--r-xs);font:500 12px/20px var(--font);padding:0 var(--s2)}
+
+/* ---------- sidebar ---------- */
+#app{grid-template-columns:224px minmax(0,1fr)}
+aside{padding:var(--s3) var(--s2) var(--s3);background:var(--chrome)}
+.brand{gap:var(--s3);padding:var(--s1) var(--s2) var(--s3)}
+.logo{width:30px;height:30px;border-radius:7px}
+.brand div{min-width:0}
+.brand b{font:600 14px/18px var(--font)}
+.brand small{font:500 12px/16px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx3)}
+#nav{scrollbar-width:none;mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+#nav:hover,#nav:focus-within{scrollbar-width:thin}
+.grp{font:var(--t-cap);text-transform:none;letter-spacing:0;color:var(--tx3);padding:var(--s3) var(--s2) 2px}
+#nav>.grp:first-child{padding-top:var(--s1)}
+.nav{min-height:28px;padding:0 var(--s2);gap:10px;border-radius:var(--r-sm);font:var(--t-ui);color:var(--tx2);margin:0;transition:background-color var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out)}
+.nav svg{width:17px;height:17px;color:var(--tx3)}
+.nav:hover{background:var(--surface3);color:var(--tx)}
+.nav[aria-current=page]{background:var(--nav-on);color:var(--tx);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.nav[aria-current=page] svg{color:var(--accent)}
+.nav[aria-current=page]::before{display:none}
+.navfoot{padding-top:var(--s2)}
+.me{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:var(--s2);margin:var(--s2) 0 0;padding:var(--s2) var(--s3);border-radius:var(--r-md);background:transparent;border:1px solid var(--line)}
+.me>span:first-child{grid-column:1/-1;font:var(--t-cap);color:var(--tx3)}
+.me b{font:600 15px/20px var(--mono);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#meInfo{font:500 12px/20px var(--mono);color:var(--tx3)}
+
+/* ---------- top bar: a quiet strip with one display window ---------- */
+#top{min-height:52px;padding:var(--s2) var(--s5);gap:var(--s3);background:var(--chrome)}
+.stepper{border-radius:var(--r-sm);background:var(--surface2)}
+.stepper button{width:28px;height:28px}
+.stepper span{min-width:60px;font:600 13px/1 var(--font);font-variant-numeric:tabular-nums}
+.chip{min-height:28px;padding:0 var(--s2);border-radius:var(--r-sm);font:var(--t-caption);color:var(--tx3)}
+.chip b{color:var(--tx);font-weight:600}
+#tape{height:26px;border-radius:var(--r-xs);background:var(--well);border:1px solid var(--line);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
+ background-image:linear-gradient(90deg,var(--line) 50%,transparent 0);background-size:var(--s2) 1px;background-repeat:repeat-x;background-position:0 50%}
+:root[data-theme=light] #tape{box-shadow:inset 0 1px 2px rgba(40,30,10,.10)}
+#led{width:10px;height:10px}
+#sess.due{animation:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* ---------- Today ---------- */
+.today-head{margin-bottom:var(--s5);gap:var(--s4)}
+.today-head .date{font:var(--t-caption);text-transform:none;letter-spacing:0;color:var(--tx3);margin-bottom:var(--s1)}
+.today-head h2{font:var(--t-hero);letter-spacing:-.02em}
+.hero2{grid-template-columns:minmax(0,1fr) 184px;gap:var(--s6);padding:var(--s6);border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-2)}
+.hero2 .eyebrow{font:var(--t-eyebrow);letter-spacing:0;text-transform:none;color:var(--accent)}
+.hero2 h3{margin:var(--s1) 0 var(--s1);font:600 clamp(20px,2vw,24px)/1.25 var(--font);letter-spacing:-.012em}
+.hero2 .focus{font:var(--t-small);color:var(--tx3);margin:0 0 var(--s5);font-variant-numeric:tabular-nums}
+.plan{gap:var(--s2);grid-template-columns:repeat(5,minmax(0,1fr))}
+.plan li{padding:var(--s3);border-radius:var(--r-md);background:var(--surface2);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s1)}
+.plan li .n{width:20px;height:20px;margin:0 0 var(--s1);font:600 11px/1 var(--font);background:transparent;border:1px solid var(--line2);color:var(--tx3)}
+.plan li b{font:500 13px/18px var(--font);min-block-size:36px}
+.plan li span:last-child{font:var(--t-cap);color:var(--tx3)}
+.plan li.done .n{background:var(--ok-fill);border-color:transparent;color:#fff}
+.plan li.now{border-color:var(--accent);box-shadow:none;background:var(--surface)}
+.plan li.now .n{background:var(--accent-fill);border-color:transparent;color:#fff}
+.plan li.skipped{opacity:.55}
+.plan li.skipped b{text-decoration:line-through;text-decoration-color:var(--tx3)}
+.hero-cta{min-width:0;gap:var(--s3)}
+.hero-cta button.cta{width:100%}
+.ring2{width:104px;height:104px}
+.ring2>div{width:88px;height:88px;background:var(--surface)}
+.ring2 b{font:600 22px/1 var(--font)}
+.ring2 small{font:var(--t-cap)}
+button.cta{min-height:44px;padding:0 var(--s4);font:600 15px/1 var(--font);border-radius:var(--r-md);box-shadow:none}
+.hero-cta button:not(.cta){min-height:28px;font:500 13px/1 var(--font);white-space:normal;text-align:center;line-height:1.3;padding:var(--s1) var(--s2)}
+.kpis{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:var(--s3);margin-top:var(--s3)}
+.kpi{min-height:112px;padding:var(--s4) var(--s5);border-radius:var(--r-lg);gap:var(--s2)}
+.kpi .lbl{font:var(--t-eyebrow);text-transform:none;letter-spacing:0;color:var(--tx3)}
+.kpi .big{font:var(--t-num);letter-spacing:-.02em}
+.kpi .big small{font:500 13px var(--font);color:var(--tx3);margin-left:var(--s1)}
+button.kpi:hover{transform:none;background:var(--surface2);border-color:var(--line2);box-shadow:var(--shadow-1)}
+.section-h{margin:var(--s8) 0 var(--s3)}
+.section-h span{font:var(--t-caption)}
+/* streak strip and practice days: dits, today is outlined */
+.days{gap:var(--dit);align-items:center;flex-wrap:wrap}
+.kpi .days{flex-wrap:nowrap;padding:3px 0}
+.days i{width:var(--dit);height:var(--dit);border-radius:50%;background:var(--line2)}
+.days i.on{width:calc(var(--dit)*3);border-radius:calc(var(--dit)/2);background:var(--ok)}
+.days i:last-child{outline:1.5px solid var(--tx3);outline-offset:2px}
+.tile{justify-content:flex-start;min-height:88px;padding:var(--s4) var(--s5);border-radius:var(--r-lg);gap:var(--s1);font:var(--t-small);color:var(--tx3);transition:background-color var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out)}
+.tile b{font:600 14.5px/20px var(--font);gap:var(--s2)}
+.tile .ti{width:auto;height:auto;background:none;border-radius:0}
+.tile .ti svg,.tile svg{width:17px;height:17px;color:var(--tx3)}
+.tile:hover{transform:none;background:var(--surface2);border-color:var(--line2);box-shadow:var(--shadow-1)}
+.tile:hover .ti svg{color:var(--accent)}
+
+/* ---------- session rail and step card ---------- */
+#sessRail{padding:var(--s2) var(--s5) var(--s3);background:var(--chrome);border-bottom:1px solid var(--line)}
+:root[data-transparency=reduce] #sessRail{background:var(--surface)}
+.sr-top{gap:var(--s3);margin-bottom:var(--s2)}
+.sr-eyebrow{font:var(--t-eyebrow);text-transform:none;letter-spacing:0;color:var(--accent)}
+#sessTxt{font:600 13.5px/20px var(--font)}
+#sessTime{font:500 13px/20px var(--font);color:var(--tx2)}
+/* five dahs separated by one-dit gaps */
+.sr-track{gap:var(--dit)}
+.sr-track i{height:var(--dit);border-radius:calc(var(--dit)/2);background:var(--surface3)}
+.sr-track i.now{box-shadow:none;outline:1px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
+.sr-track i.now::before{display:none;animation:none}
+#sessRail.reached{background:var(--chrome);border-bottom-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+#sessRail.paused{background:var(--chrome);border-bottom-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+#sessRail.paused .sr-track i.now::after{background:repeating-linear-gradient(90deg,var(--warn) 0 var(--dit),transparent var(--dit) calc(var(--dit)*2))}
+#sessCard{border-radius:var(--r-lg);padding:var(--s4) var(--s5);background:var(--surface-elev);border:1px solid var(--line2)}
+#sessCard .k{font:var(--t-eyebrow);text-transform:none;letter-spacing:0}
+#sessCard b{font:600 17px/24px var(--font);margin:var(--s1) 0}
+#sessCard::after{height:2px}
+
+/* ---------- drill stages: the one lit display per screen ---------- */
+.box:has(> .stage){padding:var(--s4)}
+.stage{min-height:min(260px,34vh);border-radius:var(--r-md);background:var(--well);border:1px solid var(--line);gap:var(--s2);padding:var(--s5) var(--s4);box-shadow:inset 0 1px 3px rgba(0,0,0,.28)}
+:root[data-theme=light] .stage{box-shadow:inset 0 1px 2px rgba(40,30,10,.08)}
+.box:has(> .stage)>.row{margin:var(--s4) 0 0}
+.huge{font:var(--t-display);letter-spacing:.04em;min-height:clamp(56px,9vh,88px)}
+.huge.ok{color:var(--ok)}.huge.bad{color:var(--bad)}
+.code{font:500 28px/1.2 var(--mono);color:var(--lamp);letter-spacing:.18em}
+.decoded{font:500 22px/1.4 var(--mono);letter-spacing:.06em}
+.res{font:var(--t-callout);color:var(--tx2)}
+#iHint,#eLive{font:var(--t-caption);color:var(--tx3)}
+/* Koch lesson header: a plain card, no wash */
+.hero{padding:var(--s5) var(--s6);border-radius:var(--r-xl);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);gap:var(--s5)}
+.hero .mono{color:var(--lamp);font-weight:600}
+.hero .pill.g{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+/* QSO */
+.chat{gap:var(--s2);padding:var(--s1) 0}
+.msg{border-radius:var(--r-md);font:500 15px/22px var(--mono);letter-spacing:.04em;padding:var(--s2) var(--s3)}
+.msg small{font:var(--t-cap);text-transform:none;letter-spacing:0;opacity:1;color:inherit}
+.msg.rx{background:var(--surface3);border-bottom-left-radius:var(--r-xs)}
+.msg.rx small{color:var(--tx3)}
+.msg.tx{border-bottom-right-radius:var(--r-xs)}
+.msg.tx small{color:rgba(255,255,255,.82)}
+.box .box:has(#live){background:var(--well);border-color:var(--line);box-shadow:inset 0 1px 3px rgba(0,0,0,.22)}
+#live{color:var(--lamp)}
+.ring{width:96px;height:96px}.ring>div{width:80px;height:80px;font:600 22px var(--font)}
+table.log th{font:var(--t-cap)}table.log td{font-size:13px}
+
+/* ---------- Progress and Settings ---------- */
+.list{border-radius:var(--r-lg);margin:var(--s2) 0 var(--s6)}
+.li{padding:var(--s3) var(--s4);min-height:52px;gap:var(--s4)}
+.li>.lab b{font:500 14px/20px var(--font)}
+.li>.lab span{font:var(--t-caption);color:var(--tx3)}
+.li input[type=range]{width:200px}
+.li select{min-width:200px}
+.val{font:500 13px/20px var(--font);color:var(--tx2);min-width:64px}
+.list th{font:var(--t-cap);background:var(--surface2);padding:var(--s2) var(--s4)}
+.list td{padding:var(--s2) var(--s4);font-size:13.5px}
+.list td.mono b{font:600 15px/1 var(--mono);color:var(--tx)}
+.list td .mu{color:var(--tx3)}
+
+/* ---------- controls ---------- */
+button,.btn{font:500 14px/1 var(--font);border-radius:var(--r-sm);min-height:34px;padding:0 var(--s4);background:var(--surface2);border:1px solid var(--line2);
+ transition:background-color var(--dur-1) var(--ease-out),border-color var(--dur-1) var(--ease-out),color var(--dur-1) var(--ease-out),transform var(--dur-1) var(--ease-out)}
+button:hover{background:var(--surface3)}
+button.primary{background:var(--accent-fill);color:#fff;border-color:transparent;font-weight:600}
+button.primary:hover{background:var(--accent-fill2)}
+button.big{min-height:40px;padding:0 var(--s5);border-radius:var(--r-md);font-size:15px}
+button.ghost{background:transparent;border-color:transparent;color:var(--accent)}
+button.ghost:hover{background:var(--accent-soft)}
+.btn-sm{min-height:28px;padding:0 var(--s3);font-size:13px;border-radius:var(--r-sm)}
+input,select,textarea{border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line2);font:400 14px/20px var(--font)}
+:root:not([data-theme=light]) input:not([type=range]):not([type=checkbox]):not([type=radio]),:root:not([data-theme=light]) select,:root:not([data-theme=light]) textarea{background:var(--well)}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--tx3) 60%,transparent)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.mono,input.mono{font-family:var(--mono);letter-spacing:.06em}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button:focus-visible,.nav:focus-visible,.tile:focus-visible,button.kpi:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:none}
+.seg{background:var(--surface3);border-radius:var(--r-sm);padding:2px}
+.seg button{border-radius:var(--r-xs);min-height:28px;padding:0 var(--s3);font:500 13px/1 var(--font);color:var(--tx2)}
+.seg button:hover{background:transparent;color:var(--tx)}
+.seg button[aria-pressed=true]{color:var(--tx);font-weight:600;box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.18)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{width:18px;height:18px;margin-top:-7px;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.3)}
+input[type=checkbox].switch:checked{background:var(--accent-fill)}
+kbd{font:600 11.5px/1 var(--mono);padding:3px 6px;border-radius:5px;background:var(--surface2);border:1px solid var(--line2);box-shadow:inset 0 -1px 0 var(--line2)}
+.card{border-radius:var(--r-xl);font-weight:600;transition:border-color var(--dur-1) var(--ease-out),background-color var(--dur-1) var(--ease-out)}
+.card:hover{transform:none;border-color:var(--accent)}
+.cell{border-radius:var(--r-sm)}
+.toast{border-radius:var(--r-md);font:500 14px/20px var(--font);background:var(--surface-elev);box-shadow:var(--shadow-3)}
+dialog{border-radius:var(--r-xl)}
+
+/* ---------- summary ---------- */
+.sum-hero{padding:var(--s6);border-radius:var(--r-xl);gap:var(--s6);background:var(--surface);border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));box-shadow:var(--shadow-2)}
+.sum-hero.partial{border-color:var(--line)}
+.sum-hero .eyebrow{font:var(--t-eyebrow);letter-spacing:0;text-transform:none}
+.sum-steps li{font:var(--t-callout)}
+.sum-steps .st{width:20px;height:20px;font:600 11px/1 var(--font);background:transparent;border:1px solid var(--line2)}
+.sum-steps .st.ok{background:var(--ok-fill);border-color:transparent;color:#fff}
+
+/* ---------- tour ---------- */
+.tour-hole{border-radius:var(--r-lg);box-shadow:0 0 0 2px var(--accent),0 0 0 9999px var(--scrim)}
+.tour-card{border-radius:var(--r-lg);background:var(--surface-elev);border:1px solid var(--line2);width:min(352px,calc(100vw - 24px))}
+.tour-body{padding:var(--s5) var(--s5) var(--s4)}
+.tour-card h4{font:600 17px/24px var(--font);margin:var(--s2) 0 var(--s1)}
+.tour-card p{font:var(--t-callout);color:var(--tx2)}
+#tourN{padding:0;background:none;color:var(--accent);font:var(--t-eyebrow)}
+.tour-prog{display:none}
+.tour-keys{font:var(--t-cap)}
+.tour-dots{gap:var(--dit);margin-top:var(--s3)}
+.tour-dots i{width:var(--dit);height:var(--dit);border-radius:calc(var(--dit)/2);transition:width var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out)}
+.tour-dots i.on{width:calc(var(--dit)*3)}
+:root:not([data-motion=reduce]) .tour-hole:not(.none){animation:none}
+
+/* ---------- responsive (980x640 floor) ---------- */
+@media (max-width:1100px){
+ #app{grid-template-columns:208px minmax(0,1fr)}
+ #view{padding:var(--s6) var(--s6) 48px}
+ .hero2{grid-template-columns:minmax(0,1fr) 180px;gap:var(--s5);padding:var(--s5)}
+ button.cta{font-size:14px;padding:0 var(--s3);white-space:nowrap}
+ .kpi .days{--dit:5px}
+ .hero-cta{flex-direction:column;justify-content:center}
+ .plan{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .plan li{padding:var(--s2) 10px}
+ .chip:is(#hSpc){max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-height:700px){
+ #view{padding-top:var(--s5)}
+ .today-head{margin-bottom:var(--s4)}
+ .today-head h2{font:var(--t-large)}
+ .ring2{width:88px;height:88px}.ring2>div{width:74px;height:74px}.ring2 b{font-size:19px}
+ .kpi{min-height:96px}
+ .stage{min-height:200px}
+}
+@media (max-width:900px){#app{grid-template-columns:64px minmax(0,1fr)}.me{display:none}.hero2{grid-template-columns:1fr}.hero-cta{flex-direction:row;flex-wrap:wrap}.hero-cta button.cta{width:auto}}
+@media (max-width:760px){.kpis{grid-template-columns:1fr}.plan{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
+
+/* ---------- motion: feedback only; reduce = nothing moves ---------- */
+:root[data-motion=reduce] .tour-dots i,:root[data-motion=reduce] .nav,:root[data-motion=reduce] .tile{transition-property:background-color,color,border-color!important}
+:root[data-motion=reduce] button:active{transform:none}
+@media (forced-colors:active){.days i.on,.sr-track i::after,.tour-dots i.on{background:Highlight}.stage,#tape{border:1px solid CanvasText}}
+
+/* council merge: tour step buttons (GPT-6.3 Astra), stage numerals, forced colours */
+#tourD button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;height:24px;outline-offset:2px;border-radius:4px}
+#tourD button::before{content:"";display:block;width:var(--dit,6px);height:var(--dit,6px);border-radius:calc(var(--dit,6px)/2);background:var(--line2)}
+#tourD button.on::before{width:calc(var(--dit,6px)*3);background:var(--accent)}
+:root[data-motion=no-preference] #tourD button::before{transition:width var(--dur-2,.2s)}
+#tourD button:focus-visible{outline:2px solid var(--focus,var(--accent))}
+#tourD{display:flex;gap:6px;align-items:center}
+.huge,.metric b,.ring2 b,.kpi .big{font-variant-numeric:tabular-nums slashed-zero}
+@media (forced-colors:active){.nav[aria-current=page]{outline:2px solid Highlight}button.primary{background:Highlight;color:HighlightText}}
+
 </style>
 </head>
 <body>
@@ -896,7 +1192,7 @@ function vSummary(){const m=SUMMARY;if(!m){setTimeout(()=>go("home"));return;}co
  const nextDue=(()=>{let t=Infinity;for(const c of kochSet()){const b=L.rx[c];if(b&&b.n&&b.due)t=Math.min(t,b.due);}return t===Infinity?null:t;})();
  h(`<h2>${m.completed?"Today's practice is done":"Session saved"}</h2><p class="sub">${m.completed?"That's the habit that builds real copy. See you tomorrow.":(m.already?"You finished "+m.done+" of "+m.total+" steps. Today already counts toward your streak.":"You finished "+m.done+" of "+m.total+" steps. Complete 3 steps to finish today's plan. Any practice keeps your streak.")}</p>
 <div class="sum-hero${m.completed?"":" partial"}"><div class="ring2" style="--p:${Math.round(m.done/m.total*100)}"><div><div><b>${m.done}/${m.total}</b><small>steps</small></div></div></div>
- <div style="flex:1;min-width:240px"><div class="eyebrow cap" style="color:var(--${m.completed?"ok":"tx3"})">${m.completed?"STREAK · "+st+(st===1?" DAY":" DAYS"):"PLAN NOT FINISHED"}</div>
+ <div style="flex:1;min-width:240px"><div class="eyebrow cap" style="color:var(--${m.completed?"ok":"tx3"})">${m.completed?"Streak · "+st+(st===1?" day":" days"):"Plan not finished"}</div>
  <ul class="sum-steps">${m.steps.map((x,j)=>`<li><span class="st ${x.state==="done"?"ok":""}">${x.state==="done"?"✓":j+1}</span>${esc(x.t)}${x.state==="skipped"?' <span class="cap">skipped</span>':""}<span class="t">${fmtClock(x.ms)}</span></li>`).join("")}</ul></div></div>
 <div class="kpis"><div class="kpi"><span class="lbl">Active time</span><span class="big">${m.activeMin}<small>min</small></span><span class="hint">Only time spent on each step counts</span></div>
  <div class="kpi"><span class="lbl">Receive accuracy</span><span class="big">${m.acc==null?"—":m.acc+"<small>%</small>"}</span><span class="hint">${m.rxN} scored letters · ${m.uniq} different characters</span></div>
@@ -944,7 +1240,7 @@ function vHome(){if(!S.onboarded)return vWelcome();const hr=new Date().getHours(
  const date=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
  const cta=live?`Resume step ${SESS.i+1}`:done?"Practice again":"Start today's practice";
  const title=live?(SESS.paused||SESS.userPause?"Paused. Pick up where you left off.":"In progress"):done?"Nice work. Come back tomorrow to keep your streak.":"Warm up, learn, copy, send, then use it.";
- h(`<div class="today-head"><div><div class="date">${esc(date)}</div><h2>${greet}${S.myCall?", "+esc(S.myCall):""}</h2></div></div>
+ h(`<div class="today-head"><div><div class="date">${esc(date)}</div><h2>${greet}${S.myCall?`, <span class="call">${esc(S.myCall)}</span>`:""}</h2></div></div>
 <section class="hero2" aria-label="Today's practice"><div style="min-width:0"><div class="eyebrow">${live?"Today's practice · step "+(SESS.i+1)+" of "+plan.length:done?"Completed today":"Today's practice"}</div>
  <h3>${title}</h3><p class="focus">${plan.length} steps · about ${mins} min · ${due?due+" due for review":"nothing due"} · Lesson ${S.koch}</p>
  <ol class="plan">${plan.map((x,j)=>{const c=live&&j===SESS.i?"now":x.state==="done"?"done":x.state==="skipped"?"skipped":"";return `<li class="${c}"><span class="n">${c==="done"?"✓":j+1}</span><b title="${esc(x.t)}">${esc(x.t)}</b><span>${x.min} min</span></li>`;}).join("")}</ol></div>
@@ -1069,7 +1365,7 @@ const kochVerifiedCount=()=>Object.keys(L.kochDone||{}).length;
 function vKoch(){const id=newRun();let text="",checked=false,assisted=false,rn=0;
  const draw=()=>{const k=kochState();const twoPass=k.passes.length>=2;
  h(`<h2>Koch Course</h2><p class="sub">One new sound per lesson, always at full character speed. Copy 5-letter groups. A lesson is complete after <b>two runs at 90% or better, at least 10 minutes apart</b>, with the newest character right at least 80% of the time. One lucky run isn't enough, and that's on purpose.</p>
-<div class="hero"><div style="flex:1;min-width:240px"><div class="cap">LESSON ${k.les} OF 40</div><div style="font:var(--t-title);margin:4px 0">New sound: <span class="mono">${esc(k.newc.split("").join(" "))}</span></div>
+<div class="hero"><div style="flex:1;min-width:240px"><div class="cap">Lesson ${k.les} of 40</div><div style="font:var(--t-title);margin:4px 0">New sound: <span class="mono">${esc(k.newc.split("").join(" "))}</span></div>
  <div class="cap">Characters: <span class="mono">${esc(kochSet())}</span></div>
  <div class="row" style="margin-top:8px"><span class="pill ${k.passes.length?"g":""}">Pass 1 ${k.passes[0]?"✓":"—"}</span><span class="pill ${twoPass?"g":""}">Pass 2 ${twoPass?"✓":"—"}</span>${k.per.map(x=>`<span class="pill ${x.n>=6&&x.acc>=.8?"g":""}">${esc(x.c)}: ${x.n?Math.round(x.acc*100)+"% of "+x.n:"no data"}</span>`).join("")}${k.done?'<span class="pill g">Verified</span>':'<span class="pill">Practising</span>'}</div></div>
  <div style="display:flex;flex-direction:column;gap:8px"><button id="kLearn">${k.fam>=10?"Hear the new sound again":"Learn the new sound first"}</button><button class="primary big" id="kGo">Start run</button></div></div>
@@ -1216,8 +1512,8 @@ function vTetris(){const id=newRun();
   for(const p of pieces){p.y+=v*dt;const fl=H-RH*(stack[p.col].length+1);if(p.y>=fl){p.y=fl;p.landed=true;stack[p.col].push(p.ch);if(stack[p.col].length>=ROWS){pieces=[];return end();}}}
   pieces=pieces.filter(p=>!p.landed);draw();raf=requestAnimationFrame(frame);}
  function draw(){c.clearRect(0,0,W,H);c.fillStyle=cssv("--surface3")||"#222";c.fillRect(0,0,W,H);const font=cssv("--mono")||"monospace";
-  const box=(ch,x,y,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x+4,y+4,CW-8,RH-8,10);c.fill();c.fillStyle="#fff";c.font=`700 24px ${font}`;c.textAlign="center";c.textBaseline="middle";c.fillText(ch,x+CW/2,y+RH/2+(tHint.checked?-5:1));if(tHint.checked){c.font=`11px ${font}`;c.fillText(codeStr(ch),x+CW/2,y+RH-11);}};
-  stack.forEach((s,i)=>s.forEach((ch,j)=>box(ch,i*CW,H-RH*(j+1),"rgba(255,69,58,.7)")));pieces.forEach(p=>box(p.ch,p.col*CW,p.y,cssv("--accent")||"#0a84ff"));}
+  const box=(ch,x,y,col,fg="#fff")=>{c.fillStyle=col;c.beginPath();c.roundRect(x+4,y+4,CW-8,RH-8,8);c.fill();c.fillStyle=fg;c.font=`700 24px ${font}`;c.textAlign="center";c.textBaseline="middle";c.fillText(ch,x+CW/2,y+RH/2+(tHint.checked?-5:1));if(tHint.checked){c.font=`11px ${font}`;c.fillText(codeStr(ch),x+CW/2,y+RH-11);}};
+  stack.forEach((s,i)=>s.forEach((ch,j)=>box(ch,i*CW,H-RH*(j+1),"rgba(255,69,58,.7)")));pieces.forEach(p=>box(p.ch,p.col*CW,p.y,cssv("--accent")||"#0a84ff",cssv("--on-accent")||"#fff"));}
  function overlay(t){draw();c.fillStyle="rgba(0,0,0,.55)";c.fillRect(0,H/2-44,W,88);c.fillStyle="#fff";c.font="700 40px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(t,W/2,H/2);}
  function end(){run=false;startSeq++;cancelAnimationFrame(raf);raf=0;if(sc>(L.hi.tetris||0)){L.hi.tetris=sc;persist();toast("New best: "+sc);}tHi.textContent=L.hi.tetris||0;badS();overlay("Game over · "+sc);tGo.textContent="Play again";}
  onElement=e=>tLive.textContent=liveCode(e);
@@ -1380,7 +1676,7 @@ function vQso(){if(!needCall())return;const id=newRun();const me=S.myCall;
 <div class="cols"><div class="box" style="grid-column:span 2;display:flex;flex-direction:column;gap:10px">
  <div class="row" style="margin:0;justify-content:space-between"><div><b id="qTitle"></b> <span class="mu3" id="qPark"></span></div><div class="row" style="margin:0"><button class="primary" id="qStart">Start</button><button id="qRep">Repeat (R)</button><button id="qEnd">QRT</button></div></div>
  <div class="chat" id="chat"></div>
- <div class="box" style="margin:0;padding:12px 14px"><div class="mu3" style="font-size:12px">YOU ARE SENDING</div><div class="decoded" id="decoded" style="min-height:34px"></div><div class="code" id="live" style="font-size:24px;min-height:30px"></div><div class="mu" id="coachT"></div></div>
+ <div class="box" style="margin:0;padding:12px 14px"><div class="cap">You are sending</div><div class="decoded" id="decoded" style="min-height:34px"></div><div class="code" id="live" style="font-size:24px;min-height:30px"></div><div class="mu" id="coachT"></div></div>
  <div class="row" id="copyRow" style="display:none;margin:0"><span class="mu">Copy check —</span> RST <input type="text" id="cR" style="width:80px"> State <input type="text" id="cS" style="width:70px"> <button id="cOk">Log it</button></div>
 </div>
 <div class="box" style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="ring" id="ring"><div id="ringT">0</div></div><div class="mu" id="ringL">of 10 for activation</div><div class="mu3" style="font-size:12px;text-align:center">POTA counts an activation at 10 QSOs from one park in one UTC day.</div>
@@ -1520,11 +1816,11 @@ const TOUR_STEPS=[
  {t:"You're ready",m:"Press Start today's practice whenever you're ready. Press Ctrl + / any time to see the keyboard shortcuts.",at:null,last:true}];
 let TOUR=null;
 function startTour(){if(padLock)setPadLock(false);if(curView!=="home")go("home");closeTour(false);let i=0;const root=document.createElement("div");root.id="tour";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","tourT");root.setAttribute("aria-describedby","tourM");
- root.innerHTML=`<div class="tour-hole" id="tourHole"></div><div class="tour-card" id="tourCard"><div class="tour-body"><button class="tour-x" id="tourX" aria-label="Close tour">×</button><div class="cap" id="tourN"></div><h4 id="tourT"></h4><p id="tourM"></p><div class="tour-keys" id="tourK">Esc to close · ← → to move between steps</div><div class="tour-dots" id="tourD" aria-hidden="true"></div><div class="tour-btns"><button class="ghost" id="tourSkip">Skip tour</button><span class="spacer"></span><button id="tourB">Back</button><button class="primary" id="tourNx">Next</button></div></div></div>`;
+ root.innerHTML=`<div class="tour-hole" id="tourHole"></div><div class="tour-card" id="tourCard"><div class="tour-body"><button class="tour-x" id="tourX" aria-label="Close tour">×</button><div class="cap" id="tourN"></div><h4 id="tourT"></h4><p id="tourM"></p><div class="tour-keys" id="tourK">Esc to close · ← → to move between steps</div><div class="tour-dots" id="tourD" role="group" aria-label="Tour steps"></div><div class="tour-btns"><button class="ghost" id="tourSkip">Skip tour</button><span class="spacer"></span><button id="tourB">Back</button><button class="primary" id="tourNx">Next</button></div></div></div>`;
  document.body.appendChild(root);const prevFocus=document.activeElement;
  const show=()=>{const s=TOUR_STEPS[i];tourN.textContent=`Step ${i+1} of ${TOUR_STEPS.length}`;{let pb=tourCard.querySelector(".tour-prog");if(!pb){tourCard.querySelector(".tour-body").insertAdjacentHTML("afterbegin",'<div class="tour-prog" aria-hidden="true"><i></i></div>');pb=tourCard.querySelector(".tour-prog");}pb.firstChild.style.setProperty("--f",((i+1)/TOUR_STEPS.length).toFixed(3));}tourCard.style.animation="none";void tourCard.offsetWidth;tourCard.style.animation="";tourT.textContent=s.t;tourM.textContent=s.m;tourB.style.display=i?"":"none";
   tourNx.textContent=s.last?"Start practicing":i?"Next":"Show me around";tourSkip.textContent=s.last?"Done":"Skip tour";
-  tourD.innerHTML=TOUR_STEPS.map((_,k)=>`<i class="${k===i?"on":""}" data-step="${k}"></i>`).join("");tourD.querySelectorAll("i").forEach(d=>d.onclick=()=>{i=+d.dataset.step;show();});place();announce(s.t+". "+s.m);tourNx.focus();};
+  tourD.innerHTML=TOUR_STEPS.map((_,k)=>`<button type="button" class="${k===i?"on":""}" data-step="${k}" aria-label="Step ${k+1}" aria-current="${k===i?"step":"false"}"></button>`).join("");tourD.querySelectorAll("button").forEach(d=>d.onclick=()=>{i=+d.dataset.step;show();});place();announce(s.t+". "+s.m);tourNx.focus();};
  const place=()=>{const s=TOUR_STEPS[i];const el=s.at&&document.querySelector(s.at);const card=tourCard,hole=tourHole;const vw=innerWidth,vh=innerHeight;
   hole.classList.toggle("none",!el);if(!el||!el.getClientRects().length){hole.style.cssText=`left:${vw/2}px;top:${vh/2}px;width:0;height:0`;card.style.left=Math.max(12,(vw-card.offsetWidth)/2)+"px";card.style.top=Math.max(12,(vh-card.offsetHeight)/2)+"px";card.dataset.arrow="none";return;}
   hole.classList.remove("none");
