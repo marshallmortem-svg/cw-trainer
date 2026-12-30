@@ -1,7 +1,7 @@
 {
   "name": "cw-trainer",
   "productName": "CW Trainer",
-  "version": "3.1.0",
+  "version": "3.2.4",
   "description": "Morse code trainer: guided practice, Koch course, callsign drills, head copy and a Parks on the Air QSO simulator",
   "desktopName": "cw-trainer.desktop",
   "main": "main.js",
@@ -75,6 +75,9 @@
     },
     "deb": {
       "packageName": "cw-trainer"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     }
   }
 }
