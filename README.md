@@ -4,6 +4,8 @@ A Morse code trainer for new and returning CW operators. It works like the HAMCU
 
 Vibe coded by **KR4PGU**.
 
+**Try it in your browser → [cw.jaxham.com](https://cw.jaxham.com)** — no install, nothing to download. Your progress stays in that browser. Grab the download below when you want it offline, out at a park (POTA).
+
 ![CW Trainer home screen](screenshots/01-home.png)
 
 ## What it does
@@ -90,6 +92,8 @@ Vibe coded by **KR4PGU**.
 CW Trainer updates itself from a signed `.cwtupdate` file: double-click one (or Settings → About → Install update file…), confirm, and the app restarts on the new version with your progress kept. A damaged or altered file is refused, and a broken update falls back to the bundled version.
 
 ## Install
+
+**Try it first** — the same app runs in the browser at [cw.jaxham.com](https://cw.jaxham.com); nothing to install.
 
 **Any Linux** — grab the `.AppImage` or `.deb` from [Releases](../../releases/latest). On Ubuntu 24.04 and newer, the `.deb` is the smoothest choice. The AppImage no longer needs the old `libfuse2` library, and if your system blocks the browser sandbox it starts without it on its own. No system-wide security change is needed.
 
